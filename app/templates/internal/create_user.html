@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Create User (Internal)</title>
+</head>
+<body>
+    <h2>Internal User Creation</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- ✅ 關鍵：action 保留 key -->
+    <form method="POST" action="?key={{ key }}">
+        <p>
+            Username:<br>
+            <input type="text" name="username" required>
+        </p>
+
+        <p>
+            Full Name:<br>
+            <input type="text" name="full_name">
+        </p>
+
+        <p>
+            Password:<br>
+            <input type="password" name="password" required>
+        </p>
+
+        <p>
+            Role:<br>
+            <select name="role" required>
+                <option value="user">user</option>
+                <option value="ehs">ehs</option>
+                <option value="tc">tc</option>
+            </select>
+        </p>
+
+        <button type="submit">Create User</button>
+    </form>
+</body>
+</html>

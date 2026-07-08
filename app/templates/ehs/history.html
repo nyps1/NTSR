@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}EHS History{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1 class="h3 mb-1">EHS History</h1>
+    <p class="text-muted mb-0">
+        All requests submitted by users.
+    </p>
+</div>
+
+
+<!-- ========================= -->
+<!-- Search -->
+<!-- ========================= -->
+<div class="card shadow-sm mt-3 mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+
+            <div class="col-md-4">
+                <label class="form-label">Search by NTSR No.</label>
+                <input
+                    type="text"
+                    name="q"
+                    class="form-control"
+                    value="{{ q or '' }}"
+                >
+            </div>
+
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary">
+                    Search
+                </button>
+
+                <a href="{{ url_for('ehs.history') }}" class="btn btn-outline-secondary">
+                    Clear
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- History Records -->
+<!-- ========================= -->
+<div class="card shadow-sm mt-3">
+    <div class="card-body">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <strong>History Records</strong>
+
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('ehs.history_export') }}"
+                class="btn btn-dark btn-sm">
+                    Download Excel
+                </a>
+
+                <form id="uploadForm"
+                    action="{{ url_for('ehs.import_excel') }}"
+                    method="POST"
+                    enctype="multipart/form-data">
+
+                    <input type="file"
+                        id="excelFile"
+                        name="excel_file"
+                        accept=".xlsx,.xls"
+                        style="display:none"
+                        onchange="document.getElementById('uploadForm').submit();">
+
+                    <button type="button"
+                            class="btn btn-dark btn-sm"
+                            onclick="document.getElementById('excelFile').click();">
+                        Upload Excel
+                    </button>
+
+                </form>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 130px;">NTSR No</th>
+                        <th>PGP Type</th>
+                        <th>Product / Project</th>
+                        <th>Module</th>
+                        <th>Part No</th>
+                        <th>Safety Risk</th>
+                        <th>CP-1</th>
+                        <th>CP1</th>
+                        <th>CP2</th>
+                        <th>CP3</th>
+                        <th>Created At</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for r in rows %}
+                    <tr
+                        data-href="{{ url_for('ehs.review_detail', request_id=r.id, step='view', view=1) }}"
+                        onclick="window.location.href = this.dataset.href;"
+                    >
+                        <td>
+                            <strong>{{ r.ntsr_no or '-' }}</strong>
+                        </td>
+
+                        <td>{{ r.pgp_type or '-' }}</td>
+
+                        <td>{{ r.product_project or '-' }}</td>
+
+                        <td>{{ r.module or '-' }}</td>
+
+                        <td>{{ r.part_no or '-' }}</td>
+
+                        <td>
+                            {% if r.safety_risk == "Y" %}
+                                <span class="badge bg-danger">Y</span>
+                            {% else %}
+                                <span class="badge bg-secondary">N</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if r.cp_minus1_result == "Passed" %}
+                                <span class="badge bg-success">Passed</span>
+                            {% elif r.cp_minus1_result == "Requires action" %}
+                                <span class="badge bg-danger">Requires action</span>
+                            {% elif r.cp_minus1_result == "Cancel" %}
+                                <span class="badge bg-dark">Cancel</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Pending</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if r.cp1_result == "Passed" %}
+                                <span class="badge bg-success">Passed</span>
+                            {% elif r.cp1_result == "Requires action" %}
+                                <span class="badge bg-danger">Requires action</span>
+                            {% elif r.cp1_result == "Cancel" %}
+                                <span class="badge bg-dark">Cancel</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Pending</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if r.cp2_result == "Passed" %}
+                                <span class="badge bg-success">Passed</span>
+                            {% elif r.cp2_result == "Requires action" %}
+                                <span class="badge bg-danger">Requires action</span>
+                            {% elif r.cp2_result == "Cancel" %}
+                                <span class="badge bg-dark">Cancel</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Pending</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if r.cp3_result == "Passed" %}
+                                <span class="badge bg-success">Passed</span>
+                            {% elif r.cp3_result == "Requires action" %}
+                                <span class="badge bg-danger">Requires action</span>
+                            {% elif r.cp3_result == "Cancel" %}
+                                <span class="badge bg-dark">Cancel</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Pending</span>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ r.created_at or '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="13" class="text-center text-muted py-4">
+                            No history records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+</div>
+
+
+<div class="mt-3">
+    <a href="{{ url_for('ehs.dashboard') }}" class="btn btn-link">
+        ← Back to Dashboard
+    </a>
+</div>
+
+{% endblock %}

@@ -1,0 +1,111 @@
+from flask import Blueprint, request, jsonify, abort
+from app.extensions import db
+from app.models import Request
+
+api_requests_bp = Blueprint("api_requests", __name__)
+
+
+# =========================
+# GET all requests
+# =========================
+@api_requests_bp.route("/api/requests", methods=["GET"])
+def get_requests():
+    rows = Request.query.order_by(Request.id.desc()).all()
+    return jsonify([
+        {
+            "id": r.id,
+            "ntsr_no": r.ntsr_no,
+            "pgp_type": r.pgp_type,
+            "product_project": r.product_project,
+            "module": r.module,
+            "case_status": r.case_status,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in rows
+    ])
+
+
+# =========================
+# GET single request
+# =========================
+@api_requests_bp.route("/api/requests/<int:request_id>", methods=["GET"])
+def get_request(request_id):
+    r = Request.query.get_or_404(request_id)
+    return jsonify({
+        "id": r.id,
+        "ntsr_no": r.ntsr_no,
+        "pgp_type": r.pgp_type,
+        "product_project": r.product_project,
+        "module": r.module,
+        "part_no": r.part_no,
+        "case_status": r.case_status,
+    })
+
+
+# =========================
+# CREATE request
+# =========================
+@api_requests_bp.route("/api/requests", methods=["POST"])
+def create_request():
+    data = request.get_json()
+    if not data:
+        abort(400, "JSON body required")
+
+    r = Request(
+        applicant_id=1,  # ⚠️ 暫時寫死，測試用
+        pgp_type=data["pgp_type"],
+        product_project=data["product_project"],
+        module=data["module"],
+        part_no=data["part_no"],
+        part_description=data.get("part_description", ""),
+        coordinator=data.get("coordinator", ""),
+        pr_issuer=data.get("pr_issuer", ""),
+        pr_issuer_dept=data.get("pr_issuer_dept", ""),
+        ntsr_register_date=data["ntsr_register_date"],
+        safety_risk=data.get("safety_risk", ""),
+        safety_certified=data.get("safety_certified", "N"),
+        function_description=data.get("function_description", ""),
+        r_status=data.get("r_status", "R0"),
+        work_center=data.get("work_center", "WC"),
+        pr_status=data.get("pr_status", "未開PR"),
+        planned_cp1_date=data["planned_cp1_date"],
+        planned_pr_date=data["planned_pr_date"],
+        planned_entry_date=data["planned_entry_date"],
+        case_status="Open",
+    )
+
+    db.session.add(r)
+    db.session.commit()
+
+    return jsonify({
+        "message": "created",
+        "id": r.id,
+        "ntsr_no": r.ntsr_no,
+    }), 201
+
+
+# =========================
+# UPDATE request
+# =========================
+@api_requests_bp.route("/api/requests/<int:request_id>", methods=["PUT"])
+def update_request(request_id):
+    r = Request.query.get_or_404(request_id)
+    data = request.get_json()
+
+    for field in ["case_status", "product_project", "module"]:
+        if field in data:
+            setattr(r, field, data[field])
+
+    db.session.commit()
+    return jsonify({"message": "updated"})
+
+
+# =========================
+# DELETE request
+# =========================
+@api_requests_bp.route("/api/requests/<int:request_id>", methods=["DELETE"])
+def delete_request(request_id):
+    r = Request.query.get_or_404(request_id)
+    db.session.delete(r)
+    db.session.commit()
+    return jsonify({"message": "deleted"})

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Master Data{% endblock %}
+
+{% block content %}
+
+<div class="page-header mb-4">
+  <h1 class="h3 mb-1">Admin - Master Data</h1>
+  <p class="text-muted mb-0">
+    Manage dropdown options for request forms.
+  </p>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-4">
+      {% for key, tab in tabs.items() %}
+      <li class="nav-item">
+        <a
+          href="{{ url_for('admin.manage_master_data', data_type=key) }}"
+          class="nav-link {% if key == data_type %}active{% endif %}"
+        >
+          {{ tab.title }}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <!-- Add new item -->
+    <h5 class="mb-3">{{ config.title }}</h5>
+
+    <form method="POST" class="row g-3 mb-4">
+      <input type="hidden" name="action" value="add">
+
+      <div class="col-md-6">
+        <label class="form-label">New {{ config.label }}</label>
+        <input
+          type="text"
+          name="name"
+          class="form-control"
+          placeholder="Enter new {{ config.label }}"
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="col-md-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary">
+          Add
+        </button>
+      </div>
+    </form>
+
+    <!-- Existing items -->
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Name</th>
+            <th>Status</th>
+            <th style="width: 360px;">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for item in rows %}
+          <tr>
+            <td>
+              <form method="POST" class="d-flex gap-2">
+                <input type="hidden" name="action" value="rename">
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+
+                <input
+                  type="text"
+                  name="name"
+                  class="form-control form-control-sm"
+                  value="{{ item.name }}"
+                  autocomplete="off"
+                >
+
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                  Rename
+                </button>
+              </form>
+            </td>
+
+            <td>
+              {% if item.is_active %}
+                <span class="badge bg-success">Active</span>
+              {% else %}
+                <span class="badge bg-secondary">Inactive</span>
+              {% endif %}
+            </td>
+
+            <td>
+              <form method="POST" class="d-inline">
+                <input type="hidden" name="action" value="toggle">
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+
+                {% if item.is_active %}
+                  <button type="submit" class="btn btn-sm btn-outline-warning">
+                    Disable
+                  </button>
+                {% else %}
+                  <button type="submit" class="btn btn-sm btn-outline-success">
+                    Enable
+                  </button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="3" class="text-center text-muted py-4">
+              No data found.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+
+      </table>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

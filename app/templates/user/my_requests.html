@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}My Requests{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">My Requests</h2>
+
+    <a href="{{ url_for('user.dashboard') }}" class="btn btn-secondary">
+        Back
+    </a>
+</div>
+
+
+<!-- ========================= -->
+<!-- Search -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+
+        <form method="GET"
+              action="{{ url_for('user.my_requests') }}"
+              class="row g-2 align-items-center">
+
+            <div class="col-md-10">
+                <input
+                    type="text"
+                    name="q"
+                    class="form-control"
+                    placeholder="Search by NTSR No, Module, Part No, Part Description, Coordinator..."
+                    value="{{ q or '' }}"
+                >
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    Search
+                </button>
+
+                <a href="{{ url_for('user.my_requests') }}"
+                   class="btn btn-outline-secondary w-100">
+                    Clear
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- Request Table -->
+<!-- ========================= -->
+<div class="card shadow-sm">
+    <div class="card-body">
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>NTSR No</th>
+                        <th>Module</th>
+                        <th>Status</th>
+                        <th>Created At</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for r in rows %}
+                    <tr onclick="window.location='{{ url_for('user.request_detail', request_id=r.id) }}'"
+                        style="cursor:pointer;">
+                        <td>{{ r.ntsr_no or '-' }}</td>
+                        <td>{{ r.module or '-' }}</td>
+                        <td>{{ r.case_status or '-' }}</td>
+                        <td>{{ r.created_at or '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-muted text-center py-4">
+                            No requests found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

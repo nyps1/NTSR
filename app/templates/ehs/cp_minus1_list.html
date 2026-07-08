@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}CP-1 List{% endblock %}
+
+{% block content %}
+
+<div class="page-header mb-4">
+    <h1 class="h3 mb-1">CP-1 List</h1>
+    <p class="text-muted mb-0">
+        Requests waiting for CP-1 pre-screen review.
+    </p>
+</div>
+
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <label class="form-label">Search by <b>NTSR No. </b>or <b>Reviewer</b> </label>
+    </div>
+
+    <div class="card-body">
+
+        <!-- ========================= -->
+        <!-- Search -->
+        <!-- ========================= -->
+        <form method="GET" class="row g-2 mb-3">
+
+            <div class="col-md-4">
+
+                <input
+                    type="text"
+                    name="q"
+                    class="form-control"
+                    value="{{ q or '' }}"
+                >
+            </div>
+
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">
+                    Search
+                </button>
+            </div>
+
+            <div class="col-auto">
+                <a href="{{ url_for('ehs.cp_minus1_list') }}" class="btn btn-outline-secondary">
+                    Clear
+                </a>
+            </div>
+
+        </form>
+
+
+        <!-- ========================= -->
+        <!-- Table -->
+        <!-- ========================= -->
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>NTSR No.</th>
+                        <th>PGP / N-PGP</th>
+                        <th>Product / Project</th>
+                        <th>Module</th>
+                        <th>Part No.</th>
+                        <th>Part Description</th>
+                        <th>Coordinator</th>
+                        <th>CP-1 Result</th>
+                        <th>CP-1 Date</th>
+                        <th class="text-end" style="width: 120px;">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td>
+                            <strong>{{ r.ntsr_no or "—" }}</strong>
+                        </td>
+
+                        <td>{{ r.pgp_type or "—" }}</td>
+
+                        <td>{{ r.product_project or "—" }}</td>
+
+                        <td>{{ r.module or "—" }}</td>
+
+                        <td>{{ r.part_no or "—" }}</td>
+
+                        <td>{{ r.part_description or "—" }}</td>
+
+                        <td>{{ r.coordinator or "—" }}</td>
+
+                        <td>
+                            {% if r.cp_minus1_result == "Passed" %}
+                                <span class="badge bg-primary">
+                                    Passed
+                                </span>
+                            {% elif r.cp_minus1_result == "Requires action" %}
+                                <span class="badge bg-danger">
+                                    Requires action
+                                </span>
+                            {% elif r.cp_minus1_result == "Cancel" %}
+                                <span class="badge bg-secondary">
+                                    Cancel
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">
+                                    Pending
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ r.cp_minus1_date or "—" }}
+                        </td>
+
+                        <td class="text-end">
+                            <a
+                                href="{{ url_for('ehs.review_detail', request_id=r.id, step='cp0') }}"
+                                class="btn btn-sm btn-outline-primary"
+                            >
+                                Review
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="10" class="text-muted text-center py-4">
+                            No CP-1 requests.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+</div>
+
+
+<div class="mt-3">
+    <a href="{{ url_for('ehs.dashboard') }}" class="btn btn-link">
+        ← Back to Dashboard
+    </a>
+</div>
+
+{% endblock %}

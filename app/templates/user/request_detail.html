@@ -1,0 +1,404 @@
+{% extends "base.html" %}
+
+{% block title %}Request Detail{% endblock %}
+
+{% block content %}
+
+{% macro result_badge(value) %}
+    {% set result = value or " -- " %}
+
+    {% if result == "Passed" %}
+        <span class="badge bg-success">Passed</span>
+    {% elif result == "Requires action" %}
+        <span class="badge bg-danger">Requires action</span>
+    {% elif result == "Cancel" %}
+        <span class="badge bg-dark">Cancel</span>
+    {% else %}
+        <span class="badge bg-secondary">Pending</span>
+    {% endif %}
+{% endmacro %}
+
+
+<div class="page-header">
+    <h1 class="h3 mb-1">Request Detail</h1>
+    <p class="text-muted mb-0">
+        NTSR No.: {{ r.ntsr_no or '-' }}
+    </p>
+</div>
+
+
+<!-- ========================= -->
+<!-- Current Approval Progress -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <strong>Current Approval Progress</strong>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            <!-- CP-1 -->
+            <div class="col-md-6 col-lg">
+                <div class="border rounded p-3 h-100">
+                    <div class="detail-label mb-2">CP-1 Pre-screen</div>
+
+                    {{ result_badge(r.cp_minus1_result) }}
+
+                    <div class="mt-2 small text-muted">
+                        Reviewer: {{ r.cp_minus1_reviewer or '-' }}
+                    </div>
+
+                    <div class="small text-muted">
+                        Date: {{ r.cp_minus1_date or '-' }}
+                    </div>
+                </div>
+            </div>
+
+            
+
+            <!-- CP1 -->
+            <div class="col-md-6 col-lg">
+                <div class="border rounded p-3 h-100">
+                    <div class="detail-label mb-2">CP1 Review</div>
+
+                    {{ result_badge(r.cp1_result) }}
+
+                    <div class="mt-2 small text-muted">
+                        Reviewer: {{ r.cp1_reviewer or '-' }}
+                    </div>
+
+                    <div class="small text-muted">
+                        Date: {{ r.cp1_date or '-' }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- CP2 -->
+            <div class="col-md-6 col-lg">
+                <div class="border rounded p-3 h-100">
+                    <div class="detail-label mb-2">CP2 Review</div>
+
+                    {{ result_badge(r.cp2_result) }}
+
+                    <div class="mt-2 small text-muted">
+                        Reviewer: {{ r.cp2_reviewer or '-' }}
+                    </div>
+
+                    <div class="small text-muted">
+                        Date: {{ r.cp2_date or '-' }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- CP3 -->
+            <div class="col-md-6 col-lg">
+                <div class="border rounded p-3 h-100">
+                    <div class="detail-label mb-2">CP3 Review</div>
+
+                    {{ result_badge(r.cp3_result) }}
+
+                    <div class="mt-2 small text-muted">
+                        Reviewer: {{ r.cp3_reviewer or '-' }}
+                    </div>
+
+                    <div class="small text-muted">
+                        Date: {{ r.cp3_date or '-' }}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- Basic Information -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <strong>Basic Information</strong>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <div class="detail-label">NTSR No.</div>
+                <div class="detail-value">{{ r.ntsr_no or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">PGP / N-PGP</div>
+                <div class="detail-value">{{ r.pgp_type or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">Product / Project</div>
+                <div class="detail-value">{{ r.product_project or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">Module</div>
+                <div class="detail-value">{{ r.module or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">Part No. / 12NC</div>
+                <div class="detail-value">{{ r.part_no or '-' }}</div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="detail-label">Part Description</div>
+                <div class="detail-value">{{ r.part_description or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">Coordinator</div>
+                <div class="detail-value">{{ r.coordinator or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">PR Issuer</div>
+                <div class="detail-value">{{ r.pr_issuer or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">PR Issuer Dept</div>
+                <div class="detail-value">{{ r.pr_issuer_dept or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">NTSR Register Date</div>
+                <div class="detail-value">{{ r.ntsr_register_date or '-' }}</div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- Risk Type -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <strong>Risk Type</strong>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-md-3">
+                <div class="detail-label">Electrical</div>
+                <div class="detail-value">{{ r.electrical or '-' }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="detail-label">Ionizing Radiation</div>
+                <div class="detail-value">{{ r.ionizing_radiation or '-' }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="detail-label">Laser</div>
+                <div class="detail-value">{{ r.laser or '-' }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="detail-label">Lifting</div>
+                <div class="detail-value">{{ r.lifting or '-' }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="detail-label">Chemical / Gas</div>
+                <div class="detail-value">{{ r.chemical_gas or '-' }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="detail-label">Thermal</div>
+                <div class="detail-value">{{ r.thermal or '-' }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="detail-label">Ergonomics</div>
+                <div class="detail-value">{{ r.ergonomics or '-' }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="detail-label">Mechanical</div>
+                <div class="detail-value">{{ r.mechanical or '-' }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="detail-label">Work @ High Tool</div>
+                <div class="detail-value">{{ r.work_high_tool or '-' }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="detail-label">Calculated Safety Risk</div>
+                <div class="detail-value">
+                    {% if r.safety_risk == "Y" %}
+                        <span class="badge bg-danger">Y</span>
+                    {% else %}
+                        <span class="badge bg-secondary">N</span>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- Safety Information -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <strong>Safety Information</strong>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <div class="detail-label">Safety Certified</div>
+                <div class="detail-value">{{ r.safety_certified or '-' }}</div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="detail-label">Safety Certification</div>
+                <div class="detail-value">{{ r.safety_certification or '-' }}</div>
+            </div>
+
+            <div class="col-md-12">
+                <div class="detail-label">Function Description</div>
+                <div class="detail-value">{{ r.function_description or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">R Status</div>
+                <div class="detail-value">{{ r.r_status or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">Work Center</div>
+                <div class="detail-value">{{ r.work_center or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">Area Owner</div>
+                <div class="detail-value">{{ r.area_owner or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">Tool User</div>
+                <div class="detail-value">{{ r.tool_user or '-' }}</div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- Planned Date -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <strong>Planned Date</strong>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <div class="detail-label">PR Status</div>
+                <div class="detail-value">{{ r.pr_status or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">Planned PR Date</div>
+                <div class="detail-value">{{ r.planned_pr_date or '-' }}</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="detail-label">Planned Entry Date</div>
+                <div class="detail-value">{{ r.planned_entry_date or '-' }}</div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- Review Notes -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <strong>Review Notes</strong>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-md-12">
+                <div class="detail-label">CP-1 Notes</div>
+                <div class="detail-value">{{ r.cp_minus1_notes or '-' }}</div>
+            </div>
+
+            <div class="col-md-12">
+                <div class="detail-label">CP0 Notes</div>
+                <div class="detail-value">{{ r.cp0_notes or '-' }}</div>
+            </div>
+
+            <div class="col-md-12">
+                <div class="detail-label">CP1 Notes</div>
+                <div class="detail-value">{{ r.cp1_notes or '-' }}</div>
+            </div>
+
+            <div class="col-md-12">
+                <div class="detail-label">CP2 Notes</div>
+                <div class="detail-value">{{ r.cp2_notes or '-' }}</div>
+            </div>
+
+            <div class="col-md-12">
+                <div class="detail-label">CP3 Notes</div>
+                <div class="detail-value">{{ r.cp3_notes or '-' }}</div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- System Information -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <strong>System Information</strong>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <div class="detail-label">Created At</div>
+                <div class="detail-value">{{ r.created_at or '-' }}</div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<div class="d-flex gap-2 mb-4">
+    <a href="{{ url_for('user.my_requests') }}" class="btn btn-link">
+        ← Back to My Requests
+    </a>
+</div>
+
+{% endblock %}

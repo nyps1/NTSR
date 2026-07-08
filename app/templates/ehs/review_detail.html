@@ -1,0 +1,455 @@
+{% extends "base.html" %}
+
+{% block title %}EHS Review Detail{% endblock %}
+
+{% block content %}
+
+<div class="page-header mb-4">
+    <h1 class="h3 mb-1">
+        {% if step == "cp_minus1" %}
+            CP-1 Pre-screen Review
+        {% elif step == "cp0" %}
+            CP0 Review
+        {% elif step == "cp1" %}
+            CP1 Review
+        {% elif step == "cp2" %}
+            CP2 Review
+        {% elif step == "cp3" %}
+            CP3 Review
+        {% else %}
+            EHS Review Detail
+        {% endif %}
+    </h1>
+
+    <p class="text-muted mb-0">
+        NTSR No.: {{ r.ntsr_no or '-' }}
+    </p>
+</div>
+
+
+<form method="POST">
+    {{ form.hidden_tag() }}
+
+
+    <!-- ========================= -->
+    <!-- Basic Information -->
+    <!-- ========================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Basic Information</strong>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <label class="form-label">PGP / N-PGP</label>
+                    {{ form.pgp_type(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Product / Project</label>
+                    {{ form.product_project(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Module</label>
+                    {{ form.module(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Part No. / 12NC</label>
+                    {{ form.part_no(class="form-control") }}
+                </div>
+
+                <div class="col-md-8">
+                    <label class="form-label">Part Description</label>
+                    {{ form.part_description(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Coordinator</label>
+                    {{ form.coordinator(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">PR Issuer</label>
+                    {{ form.pr_issuer(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">PR Issuer Dept</label>
+                    {{ form.pr_issuer_dept(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">NTSR Register Date</label>
+                    {{ form.ntsr_register_date(class="form-control") }}
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- Risk Type -->
+    <!-- ========================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Risk Type</strong>
+        </div>
+
+        <div class="card-body">
+            <p class="text-muted small">
+                If any option is selected as Y, the system will calculate Safety Risk as Y.
+            </p>
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    {{ form.electrical.label(class="form-label") }}
+                    {{ form.electrical(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.ionizing_radiation.label(class="form-label") }}
+                    {{ form.ionizing_radiation(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.laser.label(class="form-label") }}
+                    {{ form.laser(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.lifting.label(class="form-label") }}
+                    {{ form.lifting(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.chemical_gas.label(class="form-label") }}
+                    {{ form.chemical_gas(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.thermal.label(class="form-label") }}
+                    {{ form.thermal(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.ergonomics.label(class="form-label") }}
+                    {{ form.ergonomics(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.mechanical.label(class="form-label") }}
+                    {{ form.mechanical(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.work_high_tool.label(class="form-label") }}
+                    {{ form.work_high_tool(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Calculated Safety Risk</label>
+                    <div class="detail-value">
+                        {% if r.safety_risk == "Y" %}
+                            <span class="badge bg-danger">Y</span>
+                        {% else %}
+                            <span class="badge bg-secondary">N</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- Safety Information -->
+    <!-- ========================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Safety Information</strong>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    {{ form.safety_certified.label(class="form-label") }}
+                    {{ form.safety_certified(class="form-select") }}
+                </div>
+
+                <div class="col-md-8">
+                    {{ form.safety_certification.label(class="form-label") }}
+                    {{ form.safety_certification(class="form-control", rows=3) }}
+                </div>
+
+                <div class="col-md-12">
+                    {{ form.function_description.label(class="form-label") }}
+                    {{ form.function_description(class="form-control", rows=4) }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.r_status.label(class="form-label") }}
+                    {{ form.r_status(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.work_center.label(class="form-label") }}
+                    {{ form.work_center(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.area_owner.label(class="form-label") }}
+                    {{ form.area_owner(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.tool_user.label(class="form-label") }}
+                    {{ form.tool_user(class="form-control") }}
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- Planned Date -->
+    <!-- ========================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Planned Date</strong>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    {{ form.pr_status.label(class="form-label") }}
+                    {{ form.pr_status(class="form-select") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.planned_pr_date.label(class="form-label") }}
+                    {{ form.planned_pr_date(class="form-control") }}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.planned_entry_date.label(class="form-label") }}
+                    {{ form.planned_entry_date(class="form-control") }}
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- CP Review Flow -->
+    <!-- ========================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>CP Review Flow</strong>
+            <span class="text-muted small ms-2">
+                All CP results can be updated in this page.
+            </span>
+        </div>
+
+        <div class="card-body">
+
+            <!-- CP-1 -->
+            <div class="border rounded p-3 mb-4">
+                <h5 class="mb-3">CP-1 Pre-screen</h5>
+
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP-1 Reviewer</label>
+                        {{ form.cp_minus1_reviewer(class="form-control") }}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP-1 Result</label>
+                        {{ form.cp_minus1_result(class="form-select") }}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP-1 Date</label>
+                        {{ form.cp_minus1_date(class="form-control") }}
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">CP-1 Notes</label>
+                        {{ form.cp_minus1_notes(class="form-control", rows=3) }}
+                    </div>
+
+                </div>
+            </div>
+
+
+            
+
+
+            <!-- CP1 -->
+            <div class="border rounded p-3 mb-4">
+                <h5 class="mb-3">CP1</h5>
+
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP1 Reviewer</label>
+                        {{ form.cp1_reviewer(class="form-control") }}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP1 Result</label>
+                        {{ form.cp1_result(class="form-select") }}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP1 Date</label>
+                        {{ form.cp1_date(class="form-control") }}
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">CP1 Notes</label>
+                        {{ form.cp1_notes(class="form-control", rows=3) }}
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- CP2 -->
+            <div class="border rounded p-3 mb-4">
+                <h5 class="mb-3">CP2</h5>
+
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP2 Reviewer</label>
+                        {{ form.cp2_reviewer(class="form-control") }}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP2 Result</label>
+                        {{ form.cp2_result(class="form-select") }}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP2 Date</label>
+                        {{ form.cp2_date(class="form-control") }}
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">CP2 Notes</label>
+                        {{ form.cp2_notes(class="form-control", rows=3) }}
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- CP3 -->
+            <div class="border rounded p-3 mb-4">
+                <h5 class="mb-3">CP3</h5>
+
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP3 Reviewer</label>
+                        {{ form.cp3_reviewer(class="form-control") }}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP3 Result</label>
+                        {{ form.cp3_result(class="form-select") }}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">CP3 Date</label>
+                        {{ form.cp3_date(class="form-control") }}
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">CP3 Notes</label>
+                        {{ form.cp3_notes(class="form-control", rows=3) }}
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- Actions -->
+            <div class="mt-4">
+                <button type="submit" class="btn btn-success">
+                    Submit
+                </button>
+
+                <a
+                    href="{{ url_for('ehs.dashboard') }}"
+                    class="btn btn-secondary"
+                >
+                    Cancel
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+</form>
+
+
+<div class="mt-3 mb-4">
+    <a href="{{ url_for('ehs.history') }}" class="btn btn-link">
+        ← Back to History
+    </a>
+</div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const pgpSelect = document.getElementById("pgp_type");
+    const productInput = document.getElementById("product_project");
+    const moduleInput = document.getElementById("module");
+
+    function applyPgpLogic() {
+        if (!pgpSelect || !productInput || !moduleInput) {
+            return;
+        }
+
+        if (pgpSelect.value === "N-PGP") {
+            productInput.value = "N-PGP";
+            moduleInput.value = "N-PGP";
+
+            productInput.readOnly = true;
+            moduleInput.readOnly = true;
+        } else {
+            productInput.readOnly = false;
+            moduleInput.readOnly = false;
+
+            if (productInput.value === "N-PGP") {
+                productInput.value = "";
+            }
+
+            if (moduleInput.value === "N-PGP") {
+                moduleInput.value = "";
+            }
+        }
+    }
+
+    applyPgpLogic();
+
+    if (pgpSelect) {
+        pgpSelect.addEventListener("change", applyPgpLogic);
+    }
+});
+</script>
+
+{% endblock %}
