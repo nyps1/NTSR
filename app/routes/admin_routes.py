@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required
 
 from app.extensions import db
-from app.models import PgpType, ProductProject, ModuleOption
+from app.models import PgpType, ProductProject, ModuleOption, CustomFieldDefinition
 from app.utils.decorators import role_required
 
 
@@ -141,3 +141,88 @@ def manage_master_data(data_type):
         rows=rows,
         tabs=MASTER_CONFIG,
     )
+
+
+# =========================
+# Dynamic Form Builder
+# =========================
+@admin_bp.route("/dynamic-fields", methods=["GET", "POST"])
+@login_required
+@role_required("admin")
+def manage_dynamic_fields():
+    from app.services.dynamic_form_service import DynamicFormService
+    service = DynamicFormService()
+
+    if request.method == "POST":
+        action = request.form.get("action")
+        item_id = request.form.get("item_id")
+        
+        if action == "add":
+            try:
+                # Need options as list if present
+                options_str = request.form.get("options", "").strip()
+                options_list = [o.strip() for o in options_str.split("\n") if o.strip()] if options_str else []
+
+                service.create_field({
+                    "label": request.form.get("label", "").strip(),
+                    "section": request.form.get("section", "Basic Information").strip(),
+                    "field_type": request.form.get("field_type", "text"),
+                    "options": options_list,
+                    "is_required": request.form.get("is_required") == "on",
+                    "display_order": request.form.get("display_order", 0),
+                    "is_active": True
+                })
+                flash("Dynamic field created successfully.", "success")
+            except Exception as e:
+                flash(f"Error creating field: {str(e)}", "danger")
+
+        elif action == "edit":
+            try:
+                options_str = request.form.get("options", "").strip()
+                options_list = [o.strip() for o in options_str.split("\n") if o.strip()] if options_str else []
+
+                service.update_field(int(item_id), {
+                    "label": request.form.get("label", "").strip(),
+                    "section": request.form.get("section", "Basic Information").strip(),
+                    "field_type": request.form.get("field_type", "text"),
+                    "options": options_list,
+                    "is_required": request.form.get("is_required") == "on",
+                    "display_order": request.form.get("display_order", 0)
+                })
+                flash("Dynamic field updated successfully.", "success")
+            except Exception as e:
+                flash(f"Error updating field: {str(e)}", "danger")
+
+        elif action == "toggle":
+            try:
+                # get current to toggle
+                from app.models.dynamic_form_field import DynamicFormField
+                field = DynamicFormField.query.get(item_id)
+                if field:
+                    service.update_field(int(item_id), {
+                        "is_active": not field.is_active
+                    })
+                    status = "activated" if not field.is_active else "deactivated"
+                    flash(f"Field has been {status}.", "success")
+                else:
+                    flash("Field not found.", "danger")
+            except Exception as e:
+                flash(f"Error toggling field: {str(e)}", "danger")
+
+        elif action == "delete":
+            try:
+                service.delete_field(int(item_id))
+                flash("Field deleted successfully.", "success")
+            except Exception as e:
+                flash(f"Error deleting field: {str(e)}", "danger")
+
+        else:
+            flash("Invalid action.", "danger")
+
+        return redirect(url_for("admin.manage_dynamic_fields"))
+
+    from app.forms import RequestForm
+    form = RequestForm()
+    
+    fields = service.get_all_fields()
+    return render_template("admin/dynamic_form.html", fields=fields, dynamic_fields=fields, form=form)

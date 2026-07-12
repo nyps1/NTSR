@@ -468,6 +468,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
     body.innerHTML = rows.map(function (item) {
       const step = String(stageName || "").toLowerCase();
+      const isUserDashboard = window.location.pathname.startsWith("/user");
+      const viewUrl = isUserDashboard 
+        ? `/user/requests/${item.id}` 
+        : `/ehs/review/${item.id}?step=${encodeURIComponent(step)}`;
+
+      let viewButtonHtml = '';
+      if (isUserDashboard || item.can_review !== false) {
+        viewButtonHtml = `<a href="${viewUrl}" class="btn btn-sm btn-outline-primary">View</a>`;
+      } else {
+        viewButtonHtml = `<button class="btn btn-sm btn-outline-secondary" disabled title="You do not have permission to review this stage" style="cursor: not-allowed;">View (Forbidden)</button>`;
+      }
 
       return `
         <tr>
@@ -478,11 +489,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <td>${escapeHtml(item.pr_issuer_dept)}</td>
           <td>${escapeHtml(item.coordinator)}</td>
           <td class="text-end">
-            <a href="/ehs/review/${item.id}?step=${encodeURIComponent(step)}"
-              class="btn btn-sm btn-outline-primary"
-            >
-              View
-            </a>
+            ${viewButtonHtml}
           </td>
         </tr>
       `;
@@ -618,6 +625,10 @@ document.addEventListener("DOMContentLoaded", function () {
       const status = item.status || "Awaiting Review";
       const badgeClass = getBadgeClass(status);
       const step = item.step || type;
+      const isUserDashboard = window.location.pathname.startsWith("/user");
+      const viewUrl = isUserDashboard 
+        ? `/user/requests/${item.id}` 
+        : `/ehs/review/${item.id}?step=${encodeURIComponent(step)}`;
 
       return `
         <tr>
@@ -634,7 +645,7 @@ document.addEventListener("DOMContentLoaded", function () {
             </span>
           </td>
           <td class="text-end">
-            <a href="/ehs/review/${item.id}?step=${encodeURIComponent(step)}"
+            <a href="${viewUrl}"
               class="btn btn-sm btn-outline-primary"
             >
               View

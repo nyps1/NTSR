@@ -21,8 +21,8 @@ YES_NO_CHOICES_REQUIRED = [
 
 PR_STATUS_CHOICES = [
     ("", "-- Select --"),
-    ("未開PR", "未開PR"),
-    ("已開PR", "已開PR"),
+    ("未開PR", "No PR Issued"),
+    ("已開PR", "PR Issued"),
 ]
 
 
@@ -35,19 +35,19 @@ class RequestForm(FlaskForm):
     pgp_type = SelectField(
         "PGP / N-PGP",
         choices=[],
-        validators=[DataRequired(message="請選擇 PGP / N-PGP")]
+        validators=[DataRequired(message="Please select PGP / N-PGP")]
     )
 
     product_project = SelectField(
         "Product / Project",
         choices=[],
-        validators=[DataRequired(message="請選擇 Product / Project")]
+        validators=[DataRequired(message="Please select Product / Project")]
     )
 
     module = SelectField(
         "Module",
         choices=[],
-        validators=[DataRequired(message="請選擇 Module")]
+        validators=[DataRequired(message="Please select Module")]
     )
 
     # =====================
@@ -58,7 +58,7 @@ class RequestForm(FlaskForm):
     part_no = StringField(
         "Part No. (12NC)",
         validators=[
-            DataRequired(message="請填寫 Part No."),
+            DataRequired(message="Please enter Part No."),
             Length(max=100)
         ]
     )
@@ -66,7 +66,7 @@ class RequestForm(FlaskForm):
     part_description = StringField(
         "Part Description",
         validators=[
-            DataRequired(message="請填寫 Part Description"),
+            DataRequired(message="Please enter Part Description"),
             Length(max=255)
         ]
     )
@@ -74,7 +74,7 @@ class RequestForm(FlaskForm):
     coordinator = StringField(
         "Coordinator",
         validators=[
-            DataRequired(message="請填寫 Coordinator"),
+            DataRequired(message="Please enter Coordinator"),
             Length(max=100)
         ]
     )
@@ -82,7 +82,7 @@ class RequestForm(FlaskForm):
     pr_issuer = StringField(
         "PR Issuer",
         validators=[
-            DataRequired(message="請填寫 PR Issuer"),
+            DataRequired(message="Please enter PR Issuer"),
             Length(max=100)
         ]
     )
@@ -90,18 +90,12 @@ class RequestForm(FlaskForm):
     pr_issuer_dept = StringField(
         "PR Issuer Dept",
         validators=[
-            DataRequired(message="請填寫 PR Issuer Dept"),
+            DataRequired(message="Please enter PR Issuer Dept"),
             Length(max=100)
         ]
     )
 
-    ntsr_register_date = DateField(
-        "NTSR Register Date",
-        format="%Y-%m-%d",
-        validators=[
-            DataRequired(message="請填寫 NTSR Register Date")
-        ]
-    )
+
 
     # =====================
     # Risk Type
@@ -112,55 +106,55 @@ class RequestForm(FlaskForm):
     electrical = SelectField(
         "Electrical",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Electrical")]
+        validators=[DataRequired(message="Please select Electrical")]
     )
 
     ionizing_radiation = SelectField(
         "Ionizing Radiation",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Ionizing Radiation")]
+        validators=[DataRequired(message="Please select Ionizing Radiation")]
     )
 
     laser = SelectField(
         "Laser",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Laser")]
+        validators=[DataRequired(message="Please select Laser")]
     )
 
     lifting = SelectField(
         "Lifting",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Lifting")]
+        validators=[DataRequired(message="Please select Lifting")]
     )
 
     chemical_gas = SelectField(
         "Chemical / Gas",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Chemical / Gas")]
+        validators=[DataRequired(message="Please select Chemical / Gas")]
     )
 
     thermal = SelectField(
         "Thermal",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Thermal")]
+        validators=[DataRequired(message="Please select Thermal")]
     )
 
     ergonomics = SelectField(
         "Ergonomics",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Ergonomics")]
+        validators=[DataRequired(message="Please select Ergonomics")]
     )
 
     mechanical = SelectField(
         "Mechanical",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Mechanical")]
+        validators=[DataRequired(message="Please select Mechanical")]
     )
 
     work_high_tool = SelectField(
         "Work @ High Tool",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Work @ High Tool")]
+        validators=[DataRequired(message="Please select Work @ High Tool")]
     )
 
     # =====================
@@ -171,27 +165,27 @@ class RequestForm(FlaskForm):
     safety_certified = SelectField(
         "Safety Certified",
         choices=YES_NO_CHOICES_REQUIRED,
-        validators=[DataRequired(message="請選擇 Safety Certified")]
+        validators=[DataRequired(message="Please select Safety Certified")]
     )
 
     safety_certification = TextAreaField(
         "Safety Certification",
         validators=[
-            DataRequired(message="請填寫 Safety Certification")
+            DataRequired(message="Please enter Safety Certification")
         ]
     )
 
     function_description = TextAreaField(
         "Function Description",
         validators=[
-            DataRequired(message="請填寫 Function Description")
+            DataRequired(message="Please enter Function Description")
         ]
     )
 
     r_status = StringField(
         "R Status",
         validators=[
-            DataRequired(message="請填寫 R Status"),
+            DataRequired(message="Please enter R Status"),
             Length(max=50)
         ]
     )
@@ -199,7 +193,7 @@ class RequestForm(FlaskForm):
     work_center = StringField(
         "Location / Work Center",
         validators=[
-            DataRequired(message="請填寫 Work Center"),
+            DataRequired(message="Please enter Work Center"),
             Length(max=255)
         ]
     )
@@ -207,7 +201,7 @@ class RequestForm(FlaskForm):
     area_owner = StringField(
         "Area Owner",
         validators=[
-            DataRequired(message="請填寫 Area Owner"),
+            DataRequired(message="Please enter Area Owner"),
             Length(max=100)
         ]
     )
@@ -216,7 +210,7 @@ class RequestForm(FlaskForm):
     tool_user = StringField(
         "Tool User",
         validators=[
-            DataRequired(message="請填寫 Tool User"),
+            DataRequired(message="Please enter Tool User"),
             Length(max=100)
         ]
     )
@@ -229,14 +223,14 @@ class RequestForm(FlaskForm):
     pr_status = SelectField(
         "PR Status",
         choices=PR_STATUS_CHOICES,
-        validators=[DataRequired(message="請選擇 PR Status")]
+        validators=[DataRequired(message="Please select PR Status")]
     )
 
     planned_pr_date = DateField(
         "Planned PR Date",
         format="%Y-%m-%d",
         validators=[
-            DataRequired(message="請填寫 Planned PR Date")
+            DataRequired(message="Please enter Planned PR Date")
         ]
     )
 
@@ -244,7 +238,7 @@ class RequestForm(FlaskForm):
         "Planned Entry Date",
         format="%Y-%m-%d",
         validators=[
-            DataRequired(message="請填寫 Planned Entry Date")
+            DataRequired(message="Please enter Planned Entry Date")
         ]
     )
 
@@ -306,26 +300,26 @@ class RequestForm(FlaskForm):
         if pgp_type == "N-PGP":
             if product_project != "N-PGP":
                 self.product_project.errors.append(
-                    "PGP Type 為 N-PGP 時，Product / Project 必須為 N-PGP"
+                    "When PGP Type is N-PGP, Product / Project must be N-PGP"
                 )
                 is_valid = False
 
             if module != "N-PGP":
                 self.module.errors.append(
-                    "PGP Type 為 N-PGP 時，Module 必須為 N-PGP"
+                    "When PGP Type is N-PGP, Module must be N-PGP"
                 )
                 is_valid = False
 
         elif pgp_type == "PGP":
             if product_project == "N-PGP":
                 self.product_project.errors.append(
-                    "PGP Type 為 PGP 時，Product / Project 不能為 N-PGP"
+                    "When PGP Type is PGP, Product / Project cannot be N-PGP"
                 )
                 is_valid = False
 
             if module == "N-PGP":
                 self.module.errors.append(
-                    "PGP Type 為 PGP 時，Module 不能為 N-PGP"
+                    "When PGP Type is PGP, Module cannot be N-PGP"
                 )
                 is_valid = False
 

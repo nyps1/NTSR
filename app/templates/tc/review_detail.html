@@ -4,6 +4,27 @@
 
 {% block content %}
 
+{% macro render_dynamic_detail_section(section_name) %}
+{% for f in dynamic_fields if f.section == section_name %}
+<div class="row border-bottom py-2">
+    <div class="col-md-4 text-muted">{{ f.label }}</div>
+    <div class="col-md-8">
+        {% set val = r.dynamic_data.get(f.field_key) if r and r.dynamic_data else None %}
+        {% if val %}
+            {% if val is iterable and val is not string %}
+                {{ val | join(', ') }}
+            {% else %}
+                {{ val }}
+            {% endif %}
+        {% else %}
+            --
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+{% endmacro %}
+
+
 {% macro result_badge(value) %}
     {% set result = value or " -- " %}
 

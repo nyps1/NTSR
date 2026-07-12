@@ -2,6 +2,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from io import BytesIO
 
+from app.services.dynamic_form_service import DynamicFormService
 from flask import (
     Blueprint,
     redirect,
@@ -44,127 +45,13 @@ ALLOWED_CP_RESULTS = {
 # =========================
 # Helper functions
 # =========================
-def apply_ntsr_search(query):
-    """
-    支援用 NTSR No. 後面的號碼搜尋。
-
-    可搜尋：
-    - 2604001
-    - 4001
-    - NTSR2604001
-    - NTSR 2604001
-    """
-    keyword = (request.args.get("q") or "").strip()
-
-    if not keyword:
-        return query, ""
-
-    keyword_clean = (
-        keyword
-        .upper()
-        .replace("NTSR", "")
-        .replace(" ", "")
-        .strip()
-    )
-
-    clean_ntsr_no = func.replace(Request.ntsr_no, " ", "")
-
-    query = query.filter(
-        clean_ntsr_no.ilike(f"%{keyword_clean}%")
-    )
-
-    return query, keyword
-
-def apply_ehs_list_search(query, reviewer_columns=None):
-    """
-    EHS CP list common search.
-
-    支援搜尋：
-    - NTSR No.
-    - PGP Type
-    - Product / Project
-    - Module
-    - Part No.
-    - Part Description
-    - Coordinator
-    - PR Issuer
-    - PR Issuer Dept
-    - Area Owner
-    - Tool User
-    - 對應 CP Reviewer
-    """
-
-    keyword = (request.args.get("q") or "").strip()
-
-    if not keyword:
-        return query, ""
-
-    keyword_clean = (
-        keyword
-        .upper()
-        .replace("NTSR", "")
-        .replace(" ", "")
-        .strip()
-    )
-
-    clean_ntsr_no = func.replace(Request.ntsr_no, " ", "")
-
-    if reviewer_columns is None:
-        reviewer_columns = []
-
-    search_conditions = [
-        clean_ntsr_no.ilike(f"%{keyword_clean}%"),
-
-        func.coalesce(Request.pgp_type, "").ilike(f"%{keyword}%"),
-        func.coalesce(Request.product_project, "").ilike(f"%{keyword}%"),
-        func.coalesce(Request.module, "").ilike(f"%{keyword}%"),
-        func.coalesce(Request.part_no, "").ilike(f"%{keyword}%"),
-        func.coalesce(Request.part_description, "").ilike(f"%{keyword}%"),
-        func.coalesce(Request.coordinator, "").ilike(f"%{keyword}%"),
-        func.coalesce(Request.pr_issuer, "").ilike(f"%{keyword}%"),
-        func.coalesce(Request.pr_issuer_dept, "").ilike(f"%{keyword}%"),
-        func.coalesce(Request.area_owner, "").ilike(f"%{keyword}%"),
-        func.coalesce(Request.tool_user, "").ilike(f"%{keyword}%"),
-    ]
-
-    for reviewer_column in reviewer_columns:
-        search_conditions.append(
-            func.coalesce(reviewer_column, "").ilike(f"%{keyword}%")
-        )
-
-    query = query.filter(
-        or_(*search_conditions)
-    )
-
-    return query, keyword
-
-def has_safety_risk():
-    """
-    Any one of 9 safety risk fields is Y.
-    """
-    return or_(
-        func.upper(func.trim(Request.electrical)) == "Y",
-        func.upper(func.trim(Request.ionizing_radiation)) == "Y",
-        func.upper(func.trim(Request.laser)) == "Y",
-        func.upper(func.trim(Request.lifting)) == "Y",
-        func.upper(func.trim(Request.chemical_gas)) == "Y",
-        func.upper(func.trim(Request.thermal)) == "Y",
-        func.upper(func.trim(Request.ergonomics)) == "Y",
-        func.upper(func.trim(Request.mechanical)) == "Y",
-        func.upper(func.trim(Request.work_high_tool)) == "Y",
-    )
-
-
-def is_empty_result(column):
-    return or_(
-        column.is_(None),
-        column == "",
-        column == EMPTY_RESULT,
-    )
-
-
-def is_not_empty_result(column):
-    return ~is_empty_result(column)
+from app.utils.helpers import (
+    apply_ntsr_search,
+    apply_ehs_list_search,
+    has_safety_risk,
+    is_empty_field as is_empty_result,
+    is_not_empty_field as is_not_empty_result,
+)
 
 
 
@@ -307,403 +194,77 @@ def make_funnel_row(r, stage, review_issue):
 @login_required
 @role_required("ehs")
 def dashboard():
-    start_month = request.args.get("start_month")
-    end_month = request.args.get("end_month")
-
-    filter_pgp_type = request.args.get("pgp_type") or ""
-    filter_product_project = request.args.get("product_project") or ""
-    filter_module = request.args.get("module") or ""
-    filter_coordinator = request.args.get("coordinator") or ""
-    filter_pr_issuer_dept = request.args.get("pr_issuer_dept") or ""
-    filter_planned_pr_start = request.args.get("planned_pr_start") or ""
-    filter_planned_pr_end = request.args.get("planned_pr_end") or ""
-    filter_planned_entry_start = request.args.get("planned_entry_start") or ""
-    filter_planned_entry_end = request.args.get("planned_entry_end") or ""
-
-    base_query = Request.query
-
-    base_query = Request.query
-
-    def parse_filter_date(value):
-        if not value:
-            return None
-
-        try:
-            return datetime.strptime(value, "%Y-%m-%d").date()
-        except Exception:
-            return None
-
-    def month_to_yymm(value):
-        if not value:
-            return None
-
-        try:
-            year = int(value[0:4])
-            month = int(value[5:7])
-            return f"{year % 100:02d}{month:02d}"
-        except Exception:
-            return None
-
-    start_yymm = month_to_yymm(start_month)
-    end_yymm = month_to_yymm(end_month)
-
-    clean_ntsr_no = func.replace(Request.ntsr_no, " ", "")
-    ntsr_yymm = func.substr(clean_ntsr_no, 5, 4)
-
-    if start_yymm:
-        base_query = base_query.filter(ntsr_yymm >= start_yymm)
-
-    if end_yymm:
-        base_query = base_query.filter(ntsr_yymm <= end_yymm)
-
-    if filter_pgp_type:
-        base_query = base_query.filter(Request.pgp_type == filter_pgp_type)
-
-    if filter_product_project:
-        base_query = base_query.filter(Request.product_project == filter_product_project)
-
-    if filter_module:
-        base_query = base_query.filter(Request.module == filter_module)
-
-    if filter_coordinator:
-        base_query = base_query.filter(Request.coordinator == filter_coordinator)
-
-    if filter_pr_issuer_dept:
-        base_query = base_query.filter(Request.pr_issuer_dept == filter_pr_issuer_dept)
-
-    planned_pr_start_date = parse_filter_date(filter_planned_pr_start)
-    planned_pr_end_date = parse_filter_date(filter_planned_pr_end)
-
-    planned_entry_start_date = parse_filter_date(filter_planned_entry_start)
-    planned_entry_end_date = parse_filter_date(filter_planned_entry_end)
-
-    if planned_pr_start_date:
-        base_query = base_query.filter(Request.planned_pr_date >= planned_pr_start_date)
-
-    if planned_pr_end_date:
-        base_query = base_query.filter(Request.planned_pr_date <= planned_pr_end_date)
-
-    if planned_entry_start_date:
-        base_query = base_query.filter(Request.planned_entry_date >= planned_entry_start_date)
-
-    if planned_entry_end_date:
-        base_query = base_query.filter(Request.planned_entry_date <= planned_entry_end_date)
-    base_query = base_query.filter(is_not_cancelled_request())
-
-    risk_query = base_query.filter(has_safety_risk())
-
-    # =========================
-    # Filter Options
-    # =========================
-    option_query = Request.query
-
-    pgp_type_options = [
-        row[0] for row in
-        option_query.with_entities(Request.pgp_type)
-        .filter(Request.pgp_type.isnot(None), Request.pgp_type != "")
-        .distinct()
-        .order_by(Request.pgp_type.asc())
-        .all()
-    ]
-
-    product_project_options = [
-        row[0] for row in
-        option_query.with_entities(Request.product_project)
-        .filter(Request.product_project.isnot(None), Request.product_project != "")
-        .distinct()
-        .order_by(Request.product_project.asc())
-        .all()
-    ]
-
-    module_options = [
-        row[0] for row in
-        option_query.with_entities(Request.module)
-        .filter(Request.module.isnot(None), Request.module != "")
-        .distinct()
-        .order_by(Request.module.asc())
-        .all()
-    ]
-
-    coordinator_options = [
-        row[0] for row in
-        option_query.with_entities(Request.coordinator)
-        .filter(Request.coordinator.isnot(None), Request.coordinator != "")
-        .distinct()
-        .order_by(Request.coordinator.asc())
-        .all()
-    ]
-
-    pr_issuer_dept_options = [
-        row[0] for row in
-        option_query.with_entities(Request.pr_issuer_dept)
-        .filter(Request.pr_issuer_dept.isnot(None), Request.pr_issuer_dept != "")
-        .distinct()
-        .order_by(Request.pr_issuer_dept.asc())
-        .all()
-    ]
-
-    # =========================
-    # Basic KPI
-    # =========================
-    total = base_query.count()
-    pgp = base_query.filter(Request.pgp_type == "PGP").count()
-    npgp = base_query.filter(Request.pgp_type == "N-PGP").count()
-    risk_count = risk_query.count()
-
-    # =========================
-    # Risk Type Distribution
-    # =========================
-    risk_labels = [
-        "Electrical",
-        "Ionizing Radiation",
-        "Laser",
-        "Lifting",
-        "Chemical / Gas",
-        "Thermal",
-        "Ergonomics",
-        "Mechanical",
-        "Work @ High Tool",
-    ]
-
-    risk_values = [
-        base_query.filter(func.upper(func.trim(Request.electrical)) == "Y").count(),
-        base_query.filter(func.upper(func.trim(Request.ionizing_radiation)) == "Y").count(),
-        base_query.filter(func.upper(func.trim(Request.laser)) == "Y").count(),
-        base_query.filter(func.upper(func.trim(Request.lifting)) == "Y").count(),
-        base_query.filter(func.upper(func.trim(Request.chemical_gas)) == "Y").count(),
-        base_query.filter(func.upper(func.trim(Request.thermal)) == "Y").count(),
-        base_query.filter(func.upper(func.trim(Request.ergonomics)) == "Y").count(),
-        base_query.filter(func.upper(func.trim(Request.mechanical)) == "Y").count(),
-        base_query.filter(func.upper(func.trim(Request.work_high_tool)) == "Y").count(),
-    ]
-
-    risk_pairs = sorted(
-        zip(risk_labels, risk_values),
-        key=lambda x: x[1],
-        reverse=True
-    )
-
-    risk_labels = [x[0] for x in risk_pairs]
-    risk_values = [x[1] for x in risk_pairs]
-
-    # =========================
-    # CP Pass Rate
-    # =========================
-    def calc_pass_rate(query, result_column):
-        total_count = query.filter(
-            result_column.isnot(None),
-            result_column != "",
-            result_column != EMPTY_RESULT,
-        ).count()
-
-        pass_count = query.filter(
-            result_column == "Passed"
-        ).count()
-
-        rate = round(pass_count / total_count * 100, 1) if total_count else 0
-
-        return pass_count, total_count, rate
-
-    cp1_pass, cp1_total, cp1_rate = calc_pass_rate(risk_query, Request.cp1_result)
-    cp2_pass, cp2_total, cp2_rate = calc_pass_rate(risk_query, Request.cp2_result)
-    cp3_pass, cp3_total, cp3_rate = calc_pass_rate(risk_query, Request.cp3_result)
-
-    cp_labels = ["CP1", "CP2", "CP3"]
-    cp_rates = [cp1_rate, cp2_rate, cp3_rate]
-
-    # =========================
-    # Risk Per Request Table
-    # =========================
-    request_rows = (
-        base_query
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    risk_per_request_rows = []
-
-    for r in request_rows:
-        risk_number = sum([
-            1 if str(r.electrical).strip().upper() == "Y" else 0,
-            1 if str(r.ionizing_radiation).strip().upper() == "Y" else 0,
-            1 if str(r.laser).strip().upper() == "Y" else 0,
-            1 if str(r.lifting).strip().upper() == "Y" else 0,
-            1 if str(r.chemical_gas).strip().upper() == "Y" else 0,
-            1 if str(r.thermal).strip().upper() == "Y" else 0,
-            1 if str(r.ergonomics).strip().upper() == "Y" else 0,
-            1 if str(r.mechanical).strip().upper() == "Y" else 0,
-            1 if str(r.work_high_tool).strip().upper() == "Y" else 0,
-        ])
-
-        risk_per_request_rows.append({
-            "id": r.id,
-            "ntsr_no": r.ntsr_no or f"ID {r.id}",
-            "product_project": r.product_project or "—",
-            "module": r.module or "—",
-            "risk_number": risk_number,
-            "current_step": get_current_step(r),
-        })
-
-    # =========================
-    # Funnel
-    # =========================
-    cp_minus1_requests = (
-        base_query
-        .filter(is_empty_result(Request.cp_minus1_result))
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    cp0_requests = (
-        risk_query
-        .filter(
-            Request.cp_minus1_result == "Passed",
-            is_empty_result(Request.cp0_result),
-        )
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    cp1_requests = (
-        risk_query
-        .filter(
-            Request.cp0_result == "Passed",
-            is_empty_result(Request.cp1_result),
-        )
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    cp2_requests = (
-        risk_query
-        .filter(
-            Request.cp1_result == "Passed",
-            is_empty_result(Request.cp2_result),
-        )
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    cp3_requests = (
-        risk_query
-        .filter(
-            Request.cp2_result == "Passed",
-            is_empty_result(Request.cp3_result),
-        )
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    cp_minus1_rows = [
-        make_funnel_row(r, "CP-1", "Waiting for CP-1 result")
-        for r in cp_minus1_requests
-    ]
-
-    cp0_rows = [
-        make_funnel_row(r, "CP0", "Waiting for CP0 result")
-        for r in cp0_requests
-    ]
-
-    cp1_rows = [
-        make_funnel_row(r, "CP1", "Waiting for CP1 result")
-        for r in cp1_requests
-    ]
-
-    cp2_rows = [
-        make_funnel_row(r, "CP2", "Waiting for CP2 result")
-        for r in cp2_requests
-    ]
-
-    cp3_rows = [
-        make_funnel_row(r, "CP3", "Waiting for CP3 result")
-        for r in cp3_requests
-    ]
-
-    funnel_labels = ["CP0", "CP1", "CP2", "CP3"]
-
-    funnel_values = [
-        len(cp0_rows),
-        len(cp1_rows),
-        len(cp2_rows),
-        len(cp3_rows),
-    ]
-
-    funnel_summary_data = {
-        "CP0": cp0_rows,
-        "CP1": cp1_rows,
-        "CP2": cp2_rows,
-        "CP3": cp3_rows,
+    from app.services.dashboard_service import DashboardService
+    service = DashboardService()
+    
+    filter_params = {
+        "start_month": request.args.get("start_month"),
+        "end_month": request.args.get("end_month"),
+        "pgp_type": request.args.get("pgp_type") or "",
+        "product_project": request.args.get("product_project") or "",
+        "module": request.args.get("module") or "",
+        "coordinator": request.args.get("coordinator") or "",
+        "pr_issuer_dept": request.args.get("pr_issuer_dept") or "",
+        "planned_pr_start": request.args.get("planned_pr_start") or "",
+        "planned_pr_end": request.args.get("planned_pr_end") or "",
+        "planned_entry_start": request.args.get("planned_entry_start") or "",
+        "planned_entry_end": request.args.get("planned_entry_end") or "",
     }
 
-    # =========================
-    # Monthly CP1 / CP2 Summary
-    # =========================
-    monthly_summary = build_cp_monthly_result_summary(risk_query.all())
+    def month_to_yymm(value):
+        if not value: return None
+        try: return f"{int(value[0:4]) % 100:02d}{int(value[5:7]):02d}"
+        except: return None
+        
+    filter_params["start_yymm"] = month_to_yymm(filter_params["start_month"])
+    filter_params["end_yymm"] = month_to_yymm(filter_params["end_month"])
+
+    data = service.get_dashboard_data(filter_params)
 
     return render_template(
         "ehs/dashboard.html",
-
-        start_date=start_month,
-        end_date=end_month,
-
-        total=total,
-        pgp=pgp,
-        npgp=npgp,
-        risk_count=risk_count,
-
-        risk_labels=risk_labels,
-        risk_values=risk_values,
-
-        cp1_pass=cp1_pass,
-        cp1_total=cp1_total,
-        cp1_rate=cp1_rate,
-
-        cp2_pass=cp2_pass,
-        cp2_total=cp2_total,
-        cp2_rate=cp2_rate,
-
-        cp3_pass=cp3_pass,
-        cp3_total=cp3_total,
-        cp3_rate=cp3_rate,
-
-        cp_labels=cp_labels,
-        cp_rates=cp_rates,
-
-        risk_per_request_rows=risk_per_request_rows,
-
-        funnel_labels=funnel_labels,
-        funnel_values=funnel_values,
-        funnel_summary_data=funnel_summary_data,
-
-        cp_monthly_labels=monthly_summary["labels"],
-
-        cp1_monthly_pass=monthly_summary["cp1_pass"],
-        cp1_monthly_fail=monthly_summary["cp1_fail"],
-        cp1_monthly_pending=monthly_summary["cp1_pending"],
-
-        cp2_monthly_pass=monthly_summary["cp2_pass"],
-        cp2_monthly_fail=monthly_summary["cp2_fail"],
-        cp2_monthly_pending=monthly_summary["cp2_pending"],
-
-        cp1_monthly_details=monthly_summary["cp1_details"],
-        cp2_monthly_details=monthly_summary["cp2_details"],
-
-        filter_pgp_type=filter_pgp_type,
-        filter_product_project=filter_product_project,
-        filter_module=filter_module,
-        filter_coordinator=filter_coordinator,
-        filter_pr_issuer_dept=filter_pr_issuer_dept,
-
-        pgp_type_options=pgp_type_options,
-        product_project_options=product_project_options,
-        module_options=module_options,
-        coordinator_options=coordinator_options,
-        pr_issuer_dept_options=pr_issuer_dept_options,
-
-        filter_planned_pr_start=filter_planned_pr_start,
-        filter_planned_pr_end=filter_planned_pr_end,
-        filter_planned_entry_start=filter_planned_entry_start,
-        filter_planned_entry_end=filter_planned_entry_end,
+        start_date=filter_params["start_month"],
+        end_date=filter_params["end_month"],
+        filter_pgp_type=filter_params["pgp_type"],
+        filter_product_project=filter_params["product_project"],
+        filter_module=filter_params["module"],
+        filter_coordinator=filter_params["coordinator"],
+        filter_pr_issuer_dept=filter_params["pr_issuer_dept"],
+        filter_planned_pr_start=filter_params["planned_pr_start"],
+        filter_planned_pr_end=filter_params["planned_pr_end"],
+        filter_planned_entry_start=filter_params["planned_entry_start"],
+        filter_planned_entry_end=filter_params["planned_entry_end"],
+        pgp_type_options=data["filter_options"]["pgp_type"],
+        product_project_options=data["filter_options"]["product_project"],
+        module_options=data["filter_options"]["module"],
+        coordinator_options=data["filter_options"]["coordinator"],
+        pr_issuer_dept_options=data["filter_options"]["pr_issuer_dept"],
+        
+        total=data["total"],
+        pgp=data["pgp"],
+        npgp=data["npgp"],
+        risk_count=data["risk_count"],
+        risk_labels=data["risk_labels"],
+        risk_values=data["risk_values"],
+        cp1_pass=data["cp1_pass"], cp1_total=data["cp1_total"], cp1_rate=data["cp1_rate"],
+        cp2_pass=data["cp2_pass"], cp2_total=data["cp2_total"], cp2_rate=data["cp2_rate"],
+        cp3_pass=data["cp3_pass"], cp3_total=data["cp3_total"], cp3_rate=data["cp3_rate"],
+        cp_labels=data["cp_labels"],
+        cp_rates=data["cp_rates"],
+        risk_per_request_rows=data["risk_per_request_rows"],
+        funnel_labels=data["funnel_labels"],
+        funnel_values=data["funnel_values"],
+        funnel_summary_data=data["funnel_summary_data"],
+        
+        cp_monthly_labels=data["monthly_summary"]["labels"],
+        cp1_monthly_pass=data["monthly_summary"]["cp1_pass"],
+        cp1_monthly_fail=data["monthly_summary"]["cp1_fail"],
+        cp1_monthly_pending=data["monthly_summary"]["cp1_pending"],
+        cp2_monthly_pass=data["monthly_summary"]["cp2_pass"],
+        cp2_monthly_fail=data["monthly_summary"]["cp2_fail"],
+        cp2_monthly_pending=data["monthly_summary"]["cp2_pending"],
+        cp1_monthly_details=data["monthly_summary"]["cp1_details"],
+        cp2_monthly_details=data["monthly_summary"]["cp2_details"],
     )
 
 
@@ -1007,9 +568,12 @@ def cp0_list():
         ),
     )
 
+    if current_user.username != 'ehs':
+        query = query.filter(Request.cp0_reviewer == current_user.username)
+
     query, q = apply_ehs_list_search(
         query,
-        reviewer_columns=[Request.cp0_reviewer]
+        reviewer_columns=[Request.cp1_reviewer]
     )
     rows = query.order_by(Request.created_at.asc()).all()
 
@@ -1042,9 +606,12 @@ def cp1_list():
         ),
     )
 
+    if current_user.username != 'ehs':
+        query = query.filter(Request.cp1_reviewer == current_user.username)
+
     query, q = apply_ehs_list_search(
         query,
-        reviewer_columns=[Request.cp1_reviewer]
+        reviewer_columns=[Request.cp2_reviewer]
     )
     rows = query.order_by(Request.created_at.asc()).all()
 
@@ -1078,9 +645,12 @@ def cp2_list():
         ),
     )
 
+    if current_user.username != 'ehs':
+        query = query.filter(Request.cp2_reviewer == current_user.username)
+
     query, q = apply_ehs_list_search(
         query,
-        reviewer_columns=[Request.cp2_reviewer]
+        reviewer_columns=[Request.cp3_reviewer]
     )
     rows = query.order_by(Request.created_at.asc()).all()
 
@@ -1153,6 +723,22 @@ def review_detail(request_id):
     r = Request.query.get_or_404(request_id)
 
     step = request.args.get("step", "cp_minus1")
+
+    # Authorization Check
+    # Super user 'ehs' bypasses checks
+    if current_user.username != 'ehs':
+        if step in ["cp_minus1", "cp0"]:
+            if current_user.username != 'vivan':
+                flash("You do not have permission to review this stage. Only Vivan can review CP-1/CP0.", "danger")
+                return redirect(url_for("ehs.dashboard"))
+        elif step == "cp1":
+            if current_user.username != r.cp1_reviewer:
+                flash("You are not the designated reviewer for CP1.", "danger")
+                return redirect(url_for("ehs.dashboard"))
+        elif step == "cp2":
+            if current_user.username != r.cp2_reviewer:
+                flash("You are not the designated reviewer for CP2.", "danger")
+                return redirect(url_for("ehs.dashboard"))
 
     form = EHSReviewForm(obj=r)
 
@@ -1258,9 +844,12 @@ def review_detail(request_id):
 
         flash("Please check the form errors.", "danger")
 
+    service = DynamicFormService()
+    dynamic_fields = service.get_active_fields()
     return render_template(
         "ehs/review_detail.html",
         r=r,
+        dynamic_fields=dynamic_fields,
         form=form,
         step=step,
         can_edit=True,
@@ -1310,7 +899,7 @@ def history():
 @login_required
 @role_required("ehs")
 def history_export():
-    rows = Request.query.order_by(Request.id.desc()).all()
+    rows = Request.query.order_by(Request.id.asc()).all()
 
     wb = Workbook()
     ws = wb.active

@@ -35,27 +35,20 @@ def login():
 
     form = LoginForm()
 
-    print("DEBUG method =", request.method)
-    print("DEBUG validate_on_submit =", form.validate_on_submit())
-    print("DEBUG form errors =", form.errors)
+
 
     if form.validate_on_submit():
         username = form.username.data.strip()
         password = form.password.data
 
-        print("DEBUG username =", username)
+
 
         user = User.query.filter_by(username=username).first()
-        print("DEBUG user found =", user)
 
-        if user is not None:
-            print("DEBUG password check =", user.check_password(password))
-            print("DEBUG is_active =", user.is_active)
-            print("DEBUG role =", user.role)
 
         if user and user.check_password(password) and user.is_active:
             login_user(user)
-            print("DEBUG login success")
+
 
             flash("登入成功", "success")
 

@@ -419,6 +419,15 @@ class Request(db.Model):
     )
 
     # =====================
+    # Dynamic Custom Data
+    # =====================
+    dynamic_data = db.Column(
+        db.JSON,
+        nullable=True,
+        default=dict
+    )
+
+    # =====================
     # Relationships
     # =====================
     applicant = db.relationship(
@@ -426,12 +435,6 @@ class Request(db.Model):
         foreign_keys=[applicant_id]
     )
 
-    custom_fields = db.relationship(
-        "CustomField",
-        back_populates="request",
-        uselist=False,
-        cascade="all, delete-orphan"
-    )
 
     # =====================
     # Helper
@@ -450,6 +453,75 @@ class Request(db.Model):
         ]
 
         self.safety_risk = "Y" if any(value == "Y" for value in fields) else "N"
+
+    @property
+    def is_cp_minus1_pending(self) -> bool:
+        return self.cp_minus1_result in (None, " -- ")
+
+    @property
+    def is_cp0_pending(self) -> bool:
+        return self.cp_minus1_result == "Passed" and self.cp0_result in (None, " -- ")
+
+    @property
+    def is_cp1_pending(self) -> bool:
+        return self.cp0_result == "Passed" and self.cp1_result in (None, " -- ")
+
+    @property
+    def is_cp2_pending(self) -> bool:
+        return self.cp1_result == "Passed" and self.cp2_result in (None, " -- ")
+
+    @property
+    def is_cp3_pending(self) -> bool:
+        return self.cp2_result == "Passed" and self.cp3_result in (None, " -- ")
+
+    @property
+    def is_cancelled(self) -> bool:
+        return "Cancel" in (
+            self.cp_minus1_result,
+            self.cp0_result,
+            self.cp1_result,
+            self.cp2_result,
+            self.cp3_result,
+        )
+
+    @property
+    def is_requires_action(self) -> bool:
+        return "Requires action" in (
+            self.cp_minus1_result,
+            self.cp0_result,
+            self.cp1_result,
+            self.cp2_result,
+            self.cp3_result,
+        )
+
+    @property
+    def is_completed(self) -> bool:
+        return self.cp3_result == "Passed"
+
+    @property
+    def custom_fields_mapped(self):
+        """將儲存的 custom_data 與目前資料庫中的定義對照，回傳帶有顯示名稱的自訂欄位列表"""
+        from app.models.custom_field_definition import CustomFieldDefinition
+        definitions = CustomFieldDefinition.query.all()
+        mapping = {df.field_key: df.display_name for df in definitions}
+        
+        result = []
+        if self.custom_data:
+            # 依據創建順序排序以維持介面一致性
+            for df in definitions:
+                if df.field_key in self.custom_data:
+                    result.append({
+                        "display_name": df.display_name,
+                        "value": self.custom_data[df.field_key]
+                    })
+            # 防禦性處理：若有定義中被刪除但 custom_data 仍存在的欄位，也將其顯示出來
+            for key, val in self.custom_data.items():
+                if key not in mapping:
+                    result.append({
+                        "display_name": key,
+                        "value": val
+                    })
+        return result
 
     def __repr__(self):
         return f"<Request {self.ntsr_no}>"

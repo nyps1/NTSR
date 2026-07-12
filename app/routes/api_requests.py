@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify, abort
+from datetime import datetime
 from app.extensions import db
 from app.models import Request
 
@@ -18,7 +19,7 @@ def get_requests():
             "pgp_type": r.pgp_type,
             "product_project": r.product_project,
             "module": r.module,
-            "case_status": r.case_status,
+            "case_status": "Closed" if r.is_completed else "Open",
             "created_at": r.created_at.isoformat() if r.created_at else None,
         }
         for r in rows
@@ -38,7 +39,7 @@ def get_request(request_id):
         "product_project": r.product_project,
         "module": r.module,
         "part_no": r.part_no,
-        "case_status": r.case_status,
+        "case_status": "Closed" if r.is_completed else "Open",
     })
 
 
@@ -61,17 +62,19 @@ def create_request():
         coordinator=data.get("coordinator", ""),
         pr_issuer=data.get("pr_issuer", ""),
         pr_issuer_dept=data.get("pr_issuer_dept", ""),
-        ntsr_register_date=data["ntsr_register_date"],
+        ntsr_register_date=datetime.strptime(data["ntsr_register_date"], "%Y-%m-%d").date(),
         safety_risk=data.get("safety_risk", ""),
         safety_certified=data.get("safety_certified", "N"),
+        safety_certification=data.get("safety_certification", ""),
         function_description=data.get("function_description", ""),
         r_status=data.get("r_status", "R0"),
         work_center=data.get("work_center", "WC"),
+        area_owner=data.get("area_owner", ""),
+        tool_user=data.get("tool_user", ""),
         pr_status=data.get("pr_status", "未開PR"),
-        planned_cp1_date=data["planned_cp1_date"],
-        planned_pr_date=data["planned_pr_date"],
-        planned_entry_date=data["planned_entry_date"],
-        case_status="Open",
+        cp1_date=datetime.strptime(data["planned_cp1_date"], "%Y-%m-%d").date() if data.get("planned_cp1_date") else None,
+        planned_pr_date=datetime.strptime(data["planned_pr_date"], "%Y-%m-%d").date() if data.get("planned_pr_date") else None,
+        planned_entry_date=datetime.strptime(data["planned_entry_date"], "%Y-%m-%d").date() if data.get("planned_entry_date") else None,
     )
 
     db.session.add(r)
@@ -92,9 +95,15 @@ def update_request(request_id):
     r = Request.query.get_or_404(request_id)
     data = request.get_json()
 
-    for field in ["case_status", "product_project", "module"]:
+    for field in ["product_project", "module"]:
         if field in data:
             setattr(r, field, data[field])
+
+    if "case_status" in data:
+        if data["case_status"] == "Closed":
+            r.cp3_result = "Passed"
+        else:
+            r.cp3_result = " -- "
 
     db.session.commit()
     return jsonify({"message": "updated"})

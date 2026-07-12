@@ -1,5 +1,6 @@
 from datetime import date
 
+from app.services.dynamic_form_service import DynamicFormService
 from flask import (
     Blueprint,
     render_template,
@@ -32,95 +33,13 @@ ALLOWED_CP_RESULTS = {
 }
 
 
-# =========================
-# Common Search Helper
-# =========================
-def apply_ntsr_search(query):
-    """
-    支援用 NTSR No. 後面的號碼搜尋。
-
-    可搜尋：
-    - 2604001
-    - 4001
-    - NTSR2604001
-    - NTSR 2604001
-    """
-    keyword = (request.args.get("q") or "").strip()
-
-    if not keyword:
-        return query, ""
-
-    keyword_clean = (
-        keyword
-        .upper()
-        .replace("NTSR", "")
-        .replace(" ", "")
-        .strip()
-    )
-
-    clean_ntsr_no = func.replace(Request.ntsr_no, " ", "")
-
-    query = query.filter(
-        clean_ntsr_no.ilike(f"%{keyword_clean}%")
-    )
-
-    return query, keyword
-
-
-# =========================
-# Common Query Conditions
-# =========================
-def has_safety_risk():
-    """
-    Any one of 9 safety risk fields is Y.
-    """
-    return or_(
-        func.upper(func.trim(Request.electrical)) == "Y",
-        func.upper(func.trim(Request.ionizing_radiation)) == "Y",
-        func.upper(func.trim(Request.laser)) == "Y",
-        func.upper(func.trim(Request.lifting)) == "Y",
-        func.upper(func.trim(Request.chemical_gas)) == "Y",
-        func.upper(func.trim(Request.thermal)) == "Y",
-        func.upper(func.trim(Request.ergonomics)) == "Y",
-        func.upper(func.trim(Request.mechanical)) == "Y",
-        func.upper(func.trim(Request.work_high_tool)) == "Y",
-    )
-
-
-def is_empty_result(column):
-    """
-    New DB empty CP result:
-    - NULL
-    - ""
-    - " -- "
-    """
-    return or_(
-        column.is_(None),
-        column == "",
-        column == EMPTY_RESULT,
-    )
-
-
-def is_not_empty_result(column):
-    return ~is_empty_result(column)
-
-
-def is_not_cancelled_request():
-    """
-    任一 CP step 只要 Cancel，就不算 active case。
-    """
-    return and_(
-        or_(Request.cp_minus1_result.is_(None), Request.cp_minus1_result != "Cancel"),
-        or_(Request.cp0_result.is_(None), Request.cp0_result != "Cancel"),
-        or_(Request.cp1_result.is_(None), Request.cp1_result != "Cancel"),
-        or_(Request.cp2_result.is_(None), Request.cp2_result != "Cancel"),
-        or_(Request.cp3_result.is_(None), Request.cp3_result != "Cancel"),
-    )
-
-
-def cp3_has_any_result():
-    return is_not_empty_result(Request.cp3_result)
-
+from app.utils.helpers import (
+    apply_ntsr_search,
+    has_safety_risk,
+    is_not_cancelled_request,
+    cp3_has_any_result,
+    is_empty_field,
+)
 
 def get_cp3_result_from_form():
     """
@@ -147,7 +66,7 @@ def dashboard():
             has_safety_risk(),
             is_not_cancelled_request(),
             Request.cp2_result == "Passed",
-            is_empty_result(Request.cp3_result),
+            is_empty_field(Request.cp3_result),
         )
         .count()
     )
@@ -189,7 +108,7 @@ def cp3_list():
             has_safety_risk(),
             is_not_cancelled_request(),
             Request.cp2_result == "Passed",
-            is_empty_result(Request.cp3_result),
+            is_empty_field(Request.cp3_result),
         )
     )
 
@@ -251,10 +170,13 @@ def review_cp3(request_id):
 
         return redirect(url_for("tc.cp3_list"))
 
+    service = DynamicFormService()
+    dynamic_fields = service.get_active_fields()
     return render_template(
         "tc/review_detail.html",
         r=row,
-        form=form
+        form=form,
+        dynamic_fields=dynamic_fields
     )
 
 

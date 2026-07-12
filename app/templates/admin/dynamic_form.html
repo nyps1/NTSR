@@ -1,0 +1,610 @@
+{% extends "base.html" %}
+
+{% block title %}User Request Form Builder{% endblock %}
+
+{% block content %}
+{% macro render_dynamic_section(section_name) %}
+    {% if dynamic_fields %}
+        {% for f in dynamic_fields if f.section == section_name %}
+        <div class="col-md-6 mb-3 p-3 bg-light rounded border border-primary border-opacity-10">
+            <label class="form-label fw-bold text-primary">
+                {{ f.label }}
+                {% if f.is_required %}<span class="text-danger">*</span>{% endif %}
+            </label>
+            
+            {% if f.field_type == 'text' %}
+                <input type="text" class="form-control border-primary border-opacity-25" name="dynamic_{{ f.field_key }}" {% if f.is_required %}required{% endif %}>
+            {% elif f.field_type == 'textarea' %}
+                <textarea class="form-control border-primary border-opacity-25" name="dynamic_{{ f.field_key }}" rows="3" {% if f.is_required %}required{% endif %}></textarea>
+            {% elif f.field_type == 'select' %}
+                <select class="form-select border-primary border-opacity-25" name="dynamic_{{ f.field_key }}" {% if f.is_required %}required{% endif %}>
+                    <option value="">-- Please Select --</option>
+                    {% for opt in f.options %}
+                        <option value="{{ opt }}">{{ opt }}</option>
+                    {% endfor %}
+                </select>
+            {% elif f.field_type == 'radio' %}
+                <div class="mt-2">
+                {% for opt in f.options %}
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="dynamic_{{ f.field_key }}" id="radio_{{ f.field_key }}_{{ loop.index }}" value="{{ opt }}" {% if f.is_required %}required{% endif %}>
+                        <label class="form-check-label" for="radio_{{ f.field_key }}_{{ loop.index }}">{{ opt }}</label>
+                    </div>
+                {% endfor %}
+                </div>
+            {% elif f.field_type == 'checkbox' %}
+                <div class="mt-2">
+                {% for opt in f.options %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="dynamic_{{ f.field_key }}" id="chk_{{ f.field_key }}_{{ loop.index }}" value="{{ opt }}">
+                        <label class="form-check-label" for="chk_{{ f.field_key }}_{{ loop.index }}">{{ opt }}</label>
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% endif %}
+{% endmacro %}
+
+<div class="row">
+    <!-- Admin Sidebar -->
+    <div class="col-md-3">
+        <div class="list-group shadow-sm mb-4">
+            <a href="{{ url_for('admin.manage_master_data', data_type='product') }}" class="list-group-item list-group-item-action">
+                <i class="bi bi-box-seam me-2"></i>Product / Project
+            </a>
+            <a href="{{ url_for('admin.manage_master_data', data_type='module') }}" class="list-group-item list-group-item-action">
+                <i class="bi bi-puzzle me-2"></i>Module Option
+            </a>
+            <a href="{{ url_for('admin.manage_master_data', data_type='pgp') }}" class="list-group-item list-group-item-action">
+                <i class="bi bi-tags me-2"></i>PGP Type
+            </a>
+            <a href="{{ url_for('admin.manage_dynamic_fields') }}" class="list-group-item list-group-item-action active">
+                <i class="bi bi-ui-checks me-2"></i>User Request Form Builder
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="col-md-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0 text-primary"><i class="bi bi-ui-checks me-2"></i>Form Builder Preview</h4>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFieldModal">
+                <i class="bi bi-plus-lg"></i> Add Custom Field
+            </button>
+        </div>
+        
+        <div class="alert alert-info py-2 small">
+            <i class="bi bi-info-circle me-1"></i> System Core Fields are locked and cannot be modified or deleted. You can only manage Custom Fields.
+        </div>
+
+        <div class="card shadow-sm mb-4 border-secondary border-opacity-25" style="background-color: #fcfcfc;">
+            <div class="card-header bg-secondary bg-opacity-10">
+                <strong><i class="bi bi-lock-fill text-muted me-1"></i> System Core Fields (Read-Only)</strong>
+            </div>
+            <div class="card-body opacity-75 pe-none">
+                <form>
+    <!-- ========================= -->
+    <!-- Basic Information -->
+    <!-- ========================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Basic Information</strong>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    {{ form.pgp_type.label(class="form-label") }}
+                    {{ form.pgp_type(class="form-select", disabled=True) }}
+                    {% for error in form.pgp_type.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.product_project.label(class="form-label") }}
+                    {{ form.product_project(class="form-select", disabled=True) }}
+                    {% for error in form.product_project.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.module.label(class="form-label") }}
+                    {{ form.module(class="form-select", disabled=True) }}
+                    {% for error in form.module.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.part_no.label(class="form-label") }}
+                    {{ form.part_no(class="form-control", disabled=True) }}
+                    {% for error in form.part_no.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-8">
+                    {{ form.part_description.label(class="form-label") }}
+                    {{ form.part_description(class="form-control", disabled=True) }}
+                    {% for error in form.part_description.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.coordinator.label(class="form-label") }}
+                    {{ form.coordinator(class="form-control", disabled=True) }}
+                    {% for error in form.coordinator.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.pr_issuer.label(class="form-label") }}
+                    {{ form.pr_issuer(class="form-control", disabled=True) }}
+                    {% for error in form.pr_issuer.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.pr_issuer_dept.label(class="form-label") }}
+                    {{ form.pr_issuer_dept(class="form-control", disabled=True) }}
+                    {% for error in form.pr_issuer_dept.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+
+
+                {{ render_dynamic_section('Basic Information') }}
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- Risk Type -->
+    <!-- ========================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Risk Type</strong>
+        </div>
+
+        <div class="card-body">
+            <p class="text-muted small">
+                If any option is selected as Y, the system will calculate Safety Risk as Y.
+            </p>
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    {{ form.electrical.label(class="form-label") }}
+                    {{ form.electrical(class="form-select", disabled=True) }}
+                    {% for error in form.electrical.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.ionizing_radiation.label(class="form-label") }}
+                    {{ form.ionizing_radiation(class="form-select", disabled=True) }}
+                    {% for error in form.ionizing_radiation.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.laser.label(class="form-label") }}
+                    {{ form.laser(class="form-select", disabled=True) }}
+                    {% for error in form.laser.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.lifting.label(class="form-label") }}
+                    {{ form.lifting(class="form-select", disabled=True) }}
+                    {% for error in form.lifting.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.chemical_gas.label(class="form-label") }}
+                    {{ form.chemical_gas(class="form-select", disabled=True) }}
+                    {% for error in form.chemical_gas.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.thermal.label(class="form-label") }}
+                    {{ form.thermal(class="form-select", disabled=True) }}
+                    {% for error in form.thermal.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.ergonomics.label(class="form-label") }}
+                    {{ form.ergonomics(class="form-select", disabled=True) }}
+                    {% for error in form.ergonomics.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.mechanical.label(class="form-label") }}
+                    {{ form.mechanical(class="form-select", disabled=True) }}
+                    {% for error in form.mechanical.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.work_high_tool.label(class="form-label") }}
+                    {{ form.work_high_tool(class="form-select", disabled=True) }}
+                    {% for error in form.work_high_tool.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                {{ render_dynamic_section('Risk Type') }}
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- Safety Information -->
+    <!-- ========================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Safety Information</strong>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    {{ form.safety_certified.label(class="form-label") }}
+                    {{ form.safety_certified(class="form-select", disabled=True) }}
+                    {% for error in form.safety_certified.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-8">
+                    {{ form.safety_certification.label(class="form-label") }}
+                    {{ form.safety_certification(class="form-control", rows=3, disabled=True) }}
+                    {% for error in form.safety_certification.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-12">
+                    {{ form.function_description.label(class="form-label") }}
+                    {{ form.function_description(class="form-control", rows=4, disabled=True) }}
+                    {% for error in form.function_description.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.r_status.label(class="form-label") }}
+                    {{ form.r_status(class="form-control", disabled=True) }}
+                    {% for error in form.r_status.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.work_center.label(class="form-label") }}
+                    {{ form.work_center(class="form-control", disabled=True) }}
+                    {% for error in form.work_center.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.area_owner.label(class="form-label") }}
+                    {{ form.area_owner(class="form-control", disabled=True) }}
+                    {% for error in form.area_owner.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.tool_user.label(class="form-label") }}
+                    {{ form.tool_user(class="form-control", disabled=True) }}
+                    {% for error in form.tool_user.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                {{ render_dynamic_section('Safety Information') }}
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- Planned Date -->
+    <!-- ========================= -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Planned Date</strong>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    {{ form.pr_status.label(class="form-label") }}
+                    {{ form.pr_status(class="form-select", disabled=True) }}
+                    {% for error in form.pr_status.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.planned_pr_date.label(class="form-label") }}
+                    {{ form.planned_pr_date(class="form-control", disabled=True) }}
+                    {% for error in form.planned_pr_date.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.planned_entry_date.label(class="form-label") }}
+                    {{ form.planned_entry_date(class="form-control", disabled=True) }}
+                    {% for error in form.planned_entry_date.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                {{ render_dynamic_section('Planned Date') }}
+            </div>
+        </div>
+    </div>
+
+
+
+                </form>
+            </div>
+        </div>
+
+        <!-- DYNAMIC FIELDS SECTION -->
+        <div class="card shadow-sm mb-4 border-primary border-opacity-25">
+            <div class="card-header bg-primary bg-opacity-10 d-flex justify-content-between align-items-center">
+                <strong class="text-primary"><i class="bi bi-pencil-square me-1"></i> Custom Dynamic Fields</strong>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4" style="width: 80px;">Order</th>
+                            <th>Field Key</th>
+                            <th>Label</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Status</th>
+                            <th class="text-end pe-4" style="width: 150px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in fields %}
+                        <tr>
+                            <td class="ps-4">{{ f.display_order }}</td>
+                            <td><span class="badge bg-secondary">{{ f.field_key }}</span></td>
+                            <td class="fw-bold">{{ f.label }}</td>
+                            <td>
+                                {% if f.field_type == 'text' %}
+                                    <span class="badge bg-info"><i class="bi bi-fonts me-1"></i>Text</span>
+                                {% elif f.field_type == 'textarea' %}
+                                    <span class="badge bg-info"><i class="bi bi-card-text me-1"></i>Textarea</span>
+                                {% elif f.field_type == 'select' %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-list-nested me-1"></i>Select</span>
+                                {% elif f.field_type == 'radio' %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-ui-radios me-1"></i>Radio</span>
+                                {% elif f.field_type == 'checkbox' %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-check-square me-1"></i>Checkbox</span>
+                                {% else %}
+                                    {{ f.field_type }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if f.is_required %}
+                                    <span class="text-danger fw-bold">Yes</span>
+                                {% else %}
+                                    <span class="text-muted">No</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if f.is_active %}
+                                    <span class="badge bg-success rounded-pill">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary rounded-pill">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-4">
+                                <button class="btn btn-sm btn-outline-primary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editFieldModal-{{ f.id }}"
+                                        title="Edit Custom Field">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                                
+                                <form action="{{ url_for('admin.manage_dynamic_fields') }}" method="POST" class="d-inline">
+                                    <input type="hidden" name="action" value="toggle">
+                                    <input type="hidden" name="item_id" value="{{ f.id }}">
+                                    <button type="submit" 
+                                            class="btn btn-sm btn-outline-{{ 'warning' if f.is_active else 'success' }}"
+                                            title="{{ 'Deactivate' if f.is_active else 'Activate' }}">
+                                        <i class="bi bi-power"></i>
+                                    </button>
+                                </form>
+
+                                <form action="{{ url_for('admin.manage_dynamic_fields') }}" method="POST" class="d-inline"
+                                      onsubmit="return confirm('Are you sure you want to permanently delete this field?');">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="item_id" value="{{ f.id }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Field">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        <!-- Edit Custom Field Modal -->
+                        <div class="modal fade" id="editFieldModal-{{ f.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form method="POST" action="{{ url_for('admin.manage_dynamic_fields') }}" class="modal-content">
+                                    <input type="hidden" name="action" value="edit">
+                                    <input type="hidden" name="item_id" value="{{ f.id }}">
+                                    
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Edit Custom Field</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small mb-1">Target Section</label>
+                                            <select class="form-select" name="section" required>
+                                                <option value="Basic Information" {% if f.section == 'Basic Information' %}selected{% endif %}>Basic Information</option>
+                                                <option value="Risk Type" {% if f.section == 'Risk Type' %}selected{% endif %}>Risk Type</option>
+                                                <option value="Safety Information" {% if f.section == 'Safety Information' %}selected{% endif %}>Safety Information</option>
+                                                <option value="Planned Date" {% if f.section == 'Planned Date' %}selected{% endif %}>Planned Date</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small mb-1">Field Label (English and numbers only)</label>
+                                            <input type="text" class="form-control" name="label" value="{{ f.label }}" pattern="^[A-Za-z0-9 ]+$" title="Only English letters and numbers are allowed" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small mb-1">Field Type</label>
+                                            <select class="form-select" name="field_type" required onchange="toggleOptions('edit-options-{{ f.id }}', this.value)">
+                                                <option value="text" {% if f.field_type == 'text' %}selected{% endif %}>Text Box (Short Answer)</option>
+                                                <option value="textarea" {% if f.field_type == 'textarea' %}selected{% endif %}>Text Area (Paragraph)</option>
+                                                <option value="select" {% if f.field_type == 'select' %}selected{% endif %}>Dropdown (Single Choice)</option>
+                                                <option value="radio" {% if f.field_type == 'radio' %}selected{% endif %}>Radio Buttons</option>
+                                                <option value="checkbox" {% if f.field_type == 'checkbox' %}selected{% endif %}>Checkboxes</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3" id="edit-options-{{ f.id }}" style="display: {% if f.field_type in ['select', 'radio', 'checkbox'] %}block{% else %}none{% endif %};">
+                                            <label class="form-label text-muted small mb-1">Options (If multiple choice, enter one option per line)</label>
+                                            <textarea class="form-control" name="options" rows="3">{% for opt in f.options %}{{ opt }}{% if not loop.last %}
+{% endif %}{% endfor %}</textarea>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-6 mb-3">
+                                                <label class="form-label text-muted small mb-1">Display Order (Smaller numbers appear first)</label>
+                                                <input type="number" class="form-control" name="display_order" value="{{ f.display_order }}">
+                                            </div>
+                                            <div class="col-6 mb-3 d-flex align-items-end">
+                                                <div class="form-check form-switch mb-2">
+                                                    <input class="form-check-input" type="checkbox" name="is_required" id="req-{{ f.id }}" {% if f.is_required %}checked{% endif %}>
+                                                    <label class="form-check-label" for="req-{{ f.id }}">Set as Required</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer bg-light">
+                                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-ui-checks display-4 d-block mb-3 text-light"></i>
+                                No dynamic fields created yet.<br>
+                                Click "Add Custom Field" to start building your user request form.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Custom Field Modal -->
+<div class="modal fade" id="addFieldModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('admin.manage_dynamic_fields') }}" class="modal-content">
+            <input type="hidden" name="action" value="add">
+            
+            <div class="modal-header bg-light">
+                <h5 class="modal-title text-primary"><i class="bi bi-plus-circle me-2"></i>Add Custom Field</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label text-muted small mb-1">Target Section</label>
+                    <select class="form-select" name="section" required>
+                        <option value="Basic Information">Basic Information</option>
+                        <option value="Risk Type">Risk Type</option>
+                        <option value="Safety Information">Safety Information</option>
+                        <option value="Planned Date">Planned Date</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small mb-1">Field Label (English and numbers only)</label>
+                    <input type="text" class="form-control" name="label" placeholder="e.g. Extra Hazard Notes" pattern="^[A-Za-z0-9 ]+$" title="Only English letters and numbers are allowed" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small mb-1">Field Type</label>
+                    <select class="form-select" name="field_type" required onchange="toggleOptions('add-options', this.value)">
+                        <option value="text" selected>Text Box (Short Answer)</option>
+                        <option value="textarea">Text Area (Paragraph)</option>
+                        <option value="select">Dropdown (Single Choice)</option>
+                        <option value="radio">Radio Buttons</option>
+                        <option value="checkbox">Checkboxes</option>
+                    </select>
+                </div>
+                <div class="mb-3" id="add-options" style="display: none;">
+                    <label class="form-label text-muted small mb-1">Options (If multiple choice, enter one option per line)</label>
+                    <textarea class="form-control" name="options" rows="3" placeholder="Option 1&#10;Option 2&#10;Option 3"></textarea>
+                </div>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label text-muted small mb-1">Display Order (Smaller numbers appear first)</label>
+                        <input type="number" class="form-control" name="display_order" value="0">
+                    </div>
+                    <div class="col-6 mb-3 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="is_required" id="add-req">
+                            <label class="form-check-label" for="add-req">Set as Required</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Confirm Add</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleOptions(elementId, fieldType) {
+    const el = document.getElementById(elementId);
+    if (['select', 'radio', 'checkbox'].includes(fieldType)) {
+        el.style.display = 'block';
+    } else {
+        el.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

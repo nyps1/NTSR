@@ -11,6 +11,51 @@
     </p>
 </div>
 
+
+{% macro render_dynamic_section(section_name) %}
+    {% if dynamic_fields %}
+        {% for f in dynamic_fields if f.section == section_name %}
+        <div class="col-md-6 mb-3 p-3 bg-light rounded border border-primary border-opacity-10">
+            <label class="form-label fw-bold text-primary">
+                {{ f.label }}
+                {% if f.is_required %}<span class="text-danger">*</span>{% endif %}
+            </label>
+            
+            {% if f.field_type == 'text' %}
+                <input type="text" class="form-control border-primary border-opacity-25" name="dynamic_{{ f.field_key }}" {% if f.is_required %}required{% endif %}>
+            {% elif f.field_type == 'textarea' %}
+                <textarea class="form-control border-primary border-opacity-25" name="dynamic_{{ f.field_key }}" rows="3" {% if f.is_required %}required{% endif %}></textarea>
+            {% elif f.field_type == 'select' %}
+                <select class="form-select border-primary border-opacity-25" name="dynamic_{{ f.field_key }}" {% if f.is_required %}required{% endif %}>
+                    <option value="">-- Please Select --</option>
+                    {% for opt in f.options %}
+                        <option value="{{ opt }}">{{ opt }}</option>
+                    {% endfor %}
+                </select>
+            {% elif f.field_type == 'radio' %}
+                <div class="mt-2">
+                {% for opt in f.options %}
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="dynamic_{{ f.field_key }}" id="radio_{{ f.field_key }}_{{ loop.index }}" value="{{ opt }}" {% if f.is_required %}required{% endif %}>
+                        <label class="form-check-label" for="radio_{{ f.field_key }}_{{ loop.index }}">{{ opt }}</label>
+                    </div>
+                {% endfor %}
+                </div>
+            {% elif f.field_type == 'checkbox' %}
+                <div class="mt-2">
+                {% for opt in f.options %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="dynamic_{{ f.field_key }}" id="chk_{{ f.field_key }}_{{ loop.index }}" value="{{ opt }}">
+                        <label class="form-check-label" for="chk_{{ f.field_key }}_{{ loop.index }}">{{ opt }}</label>
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% endif %}
+{% endmacro %}
+
 <form method="POST" novalidate>
     {{ form.hidden_tag() }}
 
@@ -89,14 +134,9 @@
                     {% endfor %}
                 </div>
 
-                <div class="col-md-4">
-                    {{ form.ntsr_register_date.label(class="form-label") }}
-                    {{ form.ntsr_register_date(class="form-control") }}
-                    {% for error in form.ntsr_register_date.errors %}
-                        <div class="text-danger small">{{ error }}</div>
-                    {% endfor %}
-                </div>
 
+
+                {{ render_dynamic_section('Basic Information') }}
             </div>
         </div>
     </div>
@@ -189,6 +229,7 @@
                     {% endfor %}
                 </div>
 
+                {{ render_dynamic_section('Risk Type') }}
             </div>
         </div>
     </div>
@@ -261,6 +302,7 @@
                     {% endfor %}
                 </div>
 
+                {{ render_dynamic_section('Safety Information') }}
             </div>
         </div>
     </div>
@@ -301,6 +343,7 @@
                     {% endfor %}
                 </div>
 
+                {{ render_dynamic_section('Planned Date') }}
             </div>
         </div>
     </div>
@@ -372,7 +415,7 @@ document.addEventListener("DOMContentLoaded", function () {
         pgpSelect.addEventListener("change", applyPgpLogic);
     }
 
-    // disabled 欄位不會 submit，所以送出前要解除 disabled
+    // Enable disabled fields before submit since disabled fields are not submitted
     const form = document.querySelector("form");
 
     if (form) {

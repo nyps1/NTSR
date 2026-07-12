@@ -1,41 +1,663 @@
 {% extends "base.html" %}
-
 {% block title %}User Dashboard{% endblock %}
 
 {% block content %}
-<h2 class="mb-3">User Dashboard</h2>
 
-<p class="text-muted">
-    Welcome, {{ current_user.full_name }} ({{ current_user.username }})
-</p>
-
-<div class="row mt-4">
+<div class="page-header mb-4">
+  <div class="row align-items-center">
     <div class="col-md-6">
-        <div class="card shadow-sm mb-3">
-            <div class="card-body">
-                <h5 class="card-title">Create New Request</h5>
-                <p class="card-text">
-                    Create a new NTSR request.
-                </p>
-                <a href="{{ url_for('user.create_request') }}" class="btn btn-primary">
-                    Create Request
-                </a>
-            </div>
-        </div>
+      <h1 class="h3 mb-1">User Dashboard</h1>
+      <p class="text-muted mb-0">
+        Your CP pass rate, safety risk distribution, and request-level risk overview.
+      </p>
     </div>
-
-    <div class="col-md-6">
-        <div class="card shadow-sm mb-3">
-            <div class="card-body">
-                <h5 class="card-title">My Requests</h5>
-                <p class="card-text">
-                    View all your submitted requests.
-                </p>
-                <a href="{{ url_for('user.my_requests') }}" class="btn btn-outline-secondary">
-                    My Requests
-                </a>
-            </div>
-        </div>
+    <div class="col-md-6 text-md-end mt-3 mt-md-0">
+      <a href="{{ url_for('user.create_request') }}" class="btn btn-primary me-2">
+        + Create New Request
+      </a>
+      <a href="{{ url_for('user.my_requests') }}" class="btn btn-outline-secondary">
+        My Requests List
+      </a>
     </div>
+  </div>
 </div>
+
+
+<!-- ========================= -->
+<!-- Filter -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <strong>Dashboard Filter</strong>
+    <span class="text-muted small">
+      Select filter conditions first, then apply.
+    </span>
+  </div>
+
+  <div class="card-body">
+
+    <form
+      method="GET"
+      action="{{ url_for('user.dashboard') }}"
+      class="row g-3 align-items-end"
+      id="dashboardFilterForm"
+    >
+
+      <!-- ========================= -->
+      <!-- Filter Condition Selector -->
+      <!-- ========================= -->
+      <div class="col-md-12">
+        <label class="form-label">Filter Conditions</label>
+
+        <div class="border rounded p-3 bg-light">
+          <div class="row g-2">
+
+            <div class="col-md-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input filter-toggle"
+                  type="checkbox"
+                  id="toggle_ntsr_month"
+                  data-target="filter_ntsr_month"
+                >
+                <label class="form-check-label" for="toggle_ntsr_month">
+                  NTSR Month
+                </label>
+              </div>
+            </div>
+
+            <div class="col-md-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input filter-toggle"
+                  type="checkbox"
+                  id="toggle_pgp_type"
+                  data-target="filter_pgp_type"
+                >
+                <label class="form-check-label" for="toggle_pgp_type">
+                  PGP Type
+                </label>
+              </div>
+            </div>
+
+            <div class="col-md-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input filter-toggle"
+                  type="checkbox"
+                  id="toggle_product_project"
+                  data-target="filter_product_project"
+                >
+                <label class="form-check-label" for="toggle_product_project">
+                  Product / Project
+                </label>
+              </div>
+            </div>
+
+            <div class="col-md-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input filter-toggle"
+                  type="checkbox"
+                  id="toggle_module"
+                  data-target="filter_module"
+                >
+                <label class="form-check-label" for="toggle_module">
+                  Module
+                </label>
+              </div>
+            </div>
+
+            <div class="col-md-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input filter-toggle"
+                  type="checkbox"
+                  id="toggle_coordinator"
+                  data-target="filter_coordinator"
+                >
+                <label class="form-check-label" for="toggle_coordinator">
+                  Coordinator
+                </label>
+              </div>
+            </div>
+
+            <div class="col-md-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input filter-toggle"
+                  type="checkbox"
+                  id="toggle_pr_issuer_dept"
+                  data-target="filter_pr_issuer_dept"
+                >
+                <label class="form-check-label" for="toggle_pr_issuer_dept">
+                  PR Issuer Dept
+                </label>
+              </div>
+            </div>
+
+            <div class="col-md-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input filter-toggle"
+                  type="checkbox"
+                  id="toggle_planned_pr"
+                  data-target="filter_planned_pr"
+                >
+                <label class="form-check-label" for="toggle_planned_pr">
+                  Planned PR Date
+                </label>
+              </div>
+            </div>
+
+            <div class="col-md-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input filter-toggle"
+                  type="checkbox"
+                  id="toggle_planned_entry"
+                  data-target="filter_planned_entry"
+                >
+                <label class="form-check-label" for="toggle_planned_entry">
+                  Planned Entry Date
+                </label>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ========================= -->
+      <!-- NTSR Month -->
+      <!-- ========================= -->
+      <div class="col-md-2 filter-field d-none" id="filter_ntsr_month">
+        <label class="form-label">Start Month</label>
+        <input
+          type="month"
+          name="start_month"
+          class="form-control"
+          value="{{ start_date or '' }}"
+          data-filter-input
+        >
+      </div>
+
+      <div class="col-md-2 filter-field d-none" id="filter_ntsr_month_end">
+        <label class="form-label">End Month</label>
+        <input
+          type="month"
+          name="end_month"
+          class="form-control"
+          value="{{ end_date or '' }}"
+          data-filter-input
+        >
+      </div>
+
+
+      <!-- ========================= -->
+      <!-- PGP Type -->
+      <!-- ========================= -->
+      <div class="col-md-2 filter-field d-none" id="filter_pgp_type">
+        <label class="form-label">PGP Type</label>
+        <select name="pgp_type" class="form-select" data-filter-input>
+          <option value="">All</option>
+          {% for item in pgp_type_options %}
+            <option value="{{ item }}" {% if item == filter_pgp_type %}selected{% endif %}>
+              {{ item }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+
+      <!-- ========================= -->
+      <!-- Product / Project -->
+      <!-- ========================= -->
+      <div class="col-md-2 filter-field d-none" id="filter_product_project">
+        <label class="form-label">Product / Project</label>
+        <select name="product_project" class="form-select" data-filter-input>
+          <option value="">All</option>
+          {% for item in product_project_options %}
+            <option value="{{ item }}" {% if item == filter_product_project %}selected{% endif %}>
+              {{ item }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+
+      <!-- ========================= -->
+      <!-- Module -->
+      <!-- ========================= -->
+      <div class="col-md-2 filter-field d-none" id="filter_module">
+        <label class="form-label">Module</label>
+        <select name="module" class="form-select" data-filter-input>
+          <option value="">All</option>
+          {% for item in module_options %}
+            <option value="{{ item }}" {% if item == filter_module %}selected{% endif %}>
+              {{ item }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+
+      <!-- ========================= -->
+      <!-- Coordinator -->
+      <!-- ========================= -->
+      <div class="col-md-3 filter-field d-none" id="filter_coordinator">
+        <label class="form-label">Coordinator</label>
+        <select name="coordinator" class="form-select" data-filter-input>
+          <option value="">All</option>
+          {% for item in coordinator_options %}
+            <option value="{{ item }}" {% if item == filter_coordinator %}selected{% endif %}>
+              {{ item }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+
+      <!-- ========================= -->
+      <!-- PR Issuer Dept -->
+      <!-- ========================= -->
+      <div class="col-md-3 filter-field d-none" id="filter_pr_issuer_dept">
+        <label class="form-label">PR Issuer Dept</label>
+        <select name="pr_issuer_dept" class="form-select" data-filter-input>
+          <option value="">All</option>
+          {% for item in pr_issuer_dept_options %}
+            <option value="{{ item }}" {% if item == filter_pr_issuer_dept %}selected{% endif %}>
+              {{ item }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+
+      <!-- ========================= -->
+      <!-- Planned PR Date -->
+      <!-- ========================= -->
+      <div class="col-md-3 filter-field d-none" id="filter_planned_pr">
+        <label class="form-label">Planned PR Start</label>
+        <input
+          type="date"
+          name="planned_pr_start"
+          class="form-control"
+          value="{{ filter_planned_pr_start or '' }}"
+          data-filter-input
+        >
+      </div>
+
+      <div class="col-md-3 filter-field d-none" id="filter_planned_pr_end">
+        <label class="form-label">Planned PR End</label>
+        <input
+          type="date"
+          name="planned_pr_end"
+          class="form-control"
+          value="{{ filter_planned_pr_end or '' }}"
+          data-filter-input
+        >
+      </div>
+
+
+      <!-- ========================= -->
+      <!-- Planned Entry Date -->
+      <!-- ========================= -->
+      <div class="col-md-3 filter-field d-none" id="filter_planned_entry">
+        <label class="form-label">Planned Entry Start</label>
+        <input
+          type="date"
+          name="planned_entry_start"
+          class="form-control"
+          value="{{ filter_planned_entry_start or '' }}"
+          data-filter-input
+        >
+      </div>
+
+      <div class="col-md-3 filter-field d-none" id="filter_planned_entry_end">
+        <label class="form-label">Planned Entry End</label>
+        <input
+          type="date"
+          name="planned_entry_end"
+          class="form-control"
+          value="{{ filter_planned_entry_end or '' }}"
+          data-filter-input
+        >
+      </div>
+
+
+      <!-- ========================= -->
+      <!-- Buttons -->
+      <!-- ========================= -->
+      <div class="col-md-12">
+        <button type="submit" class="btn btn-primary">
+          Apply Filter
+        </button>
+
+        <a href="{{ url_for('user.dashboard') }}" class="btn btn-outline-secondary">
+          Clear
+        </a>
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- KPI Cards -->
+<!-- ========================= -->
+<div class="row g-4 mb-4">
+
+  <div class="col-md-3">
+    <div class="card shadow-sm text-center h-100">
+      <div class="card-body">
+        <div class="text-muted small">Total Submissions</div>
+        <h2 class="mt-2">{{ total or 0 }}</h2>
+        <div class="small text-muted">
+          PGP: {{ pgp or 0 }} / N-PGP: {{ npgp or 0 }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card shadow-sm text-center h-100">
+      <div class="card-body">
+
+        <div class="text-muted small">
+          With Safety Risk
+        </div>
+
+        <h2 class="mt-2 mb-1">
+          {{ risk_count or 0 }}
+        </h2>
+
+        {% if total and total > 0 %}
+          {% set risk_rate = ((risk_count or 0) / total * 100) %}
+        {% else %}
+          {% set risk_rate = 0 %}
+        {% endif %}
+
+        <div class="small text-muted mb-2">
+          {{ risk_count or 0 }} / {{ total or 0 }} = {{ risk_rate | round(1) }} %
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-2">
+    <div class="card shadow-sm text-center h-100">
+      <div class="card-body">
+        <div class="text-muted small">CP1 Pass Rate</div>
+        <h2 class="mt-2">{{ cp1_rate or 0 }}%</h2>
+        <div class="small text-muted">
+          {{ cp1_pass or 0 }} / {{ cp1_total or 0 }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-2">
+    <div class="card shadow-sm text-center h-100">
+      <div class="card-body">
+        <div class="text-muted small">CP2 Pass Rate</div>
+        <h2 class="mt-2">{{ cp2_rate or 0 }}%</h2>
+        <div class="small text-muted">
+          {{ cp2_pass or 0 }} / {{ cp2_total or 0 }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-2">
+    <div class="card shadow-sm text-center h-100">
+      <div class="card-body">
+        <div class="text-muted small">CP3 Pass Rate</div>
+        <h2 class="mt-2">{{ cp3_rate or 0 }}%</h2>
+        <div class="small text-muted">
+          {{ cp3_pass or 0 }} / {{ cp3_total or 0 }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- Charts -->
+<!-- ========================= -->
+<div class="row g-4 mb-4">
+
+  <!-- CP Pass Rate Chart -->
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header">
+        <strong>CP Pass Rate</strong>
+      </div>
+      <div class="card-body">
+        <canvas id="cpPassRateChart" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Risk Type Distribution -->
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header">
+        <strong>Risk Type Distribution</strong>
+      </div>
+      <div class="card-body">
+        <canvas id="riskChart" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- Safety Risk Review Funnel -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <strong>Safety Risk Review Funnel</strong>
+    <span class="text-muted small">
+      Click CP0 / CP1 / CP2 / CP3 to view current request details.
+    </span>
+  </div>
+
+  <div class="card-body">
+    <div class="row g-4">
+
+      <div class="col-md-5">
+        <canvas id="safetyFunnelChart" height="220"></canvas>
+      </div>
+
+      <div class="col-md-7">
+        <h5 id="funnelSummaryTitle" class="mb-3">
+          Funnel Summary
+        </h5>
+
+        <div class="table-responsive funnel-summary-scroll">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>NTSR No. (案號)</th>
+                <th>Part No. (12NC)</th>
+                <th>Part Description (Part name)</th>
+                <th>Function Description</th>
+                <th>Dept. of PR issuer</th>
+                <th>Coordinator</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+
+            <tbody id="funnelSummaryBody">
+              <tr>
+                <td colspan="7" class="text-muted text-center py-4">
+                  Click CP0, CP1, CP2, or CP3 to show request details.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- CP Monthly Request Charts -->
+<!-- ========================= -->
+<div class="row g-4 mb-4">
+
+  <!-- CP1 Monthly -->
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header">
+        <strong>PR submissions and CP1 results</strong>
+      </div>
+
+      <div class="card-body">
+        <canvas id="cp1MonthlyChart" height="150"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- CP2 Monthly -->
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header">
+        <strong>Tool ETA and CP2 results</strong>
+      </div>
+
+      <div class="card-body">
+        <canvas id="cp2MonthlyChart" height="150"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- Monthly Detail Table -->
+<!-- ========================= -->
+<div id="monthlyDetailCard" class="card shadow-sm mb-4">
+  <div class="card-header">
+    <strong id="monthlyDetailTitle">Monthly Request Detail</strong>
+  </div>
+
+  <div class="card-body">
+    <div class="table-responsive monthly-detail-scroll">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>NTSR No. (案號)</th>
+            <th>Part No. (12NC)</th>
+            <th>Part Description</th>
+            <th>Function Description</th>
+            <th>Dept. of PR issuer</th>
+            <th>Coordinator</th>
+            <th>Planned Date</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="monthlyDetailBody">
+          <tr>
+            <td colspan="9" class="text-muted text-center py-4">
+              Click a monthly bar to show request details.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+<!-- ========================= -->
+<!-- Chart.js -->
+<!-- ========================= -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+window.EHSDashboardData = {
+  riskLabels: {{ (risk_labels or []) | tojson }},
+  riskValues: {{ (risk_values or []) | tojson }},
+
+  cpLabels: {{ (cp_labels or []) | tojson }},
+  cpRates: {{ (cp_rates or []) | tojson }},
+
+  cpPassCounts: [
+    {{ cp1_pass or 0 }},
+    {{ cp2_pass or 0 }},
+    {{ cp3_pass or 0 }}
+  ],
+
+  cpTotalCounts: [
+    {{ cp1_total or 0 }},
+    {{ cp2_total or 0 }},
+    {{ cp3_total or 0 }}
+  ],
+
+  cpMonthlyLabels: {{ (cp_monthly_labels or []) | tojson }},
+
+  cp1MonthlyPass: {{ (cp1_monthly_pass or []) | tojson }},
+  cp1MonthlyFail: {{ (cp1_monthly_fail or []) | tojson }},
+  cp1MonthlyPending: {{ (cp1_monthly_pending or []) | tojson }},
+
+  cp2MonthlyPass: {{ (cp2_monthly_pass or []) | tojson }},
+  cp2MonthlyFail: {{ (cp2_monthly_fail or []) | tojson }},
+  cp2MonthlyPending: {{ (cp2_monthly_pending or []) | tojson }},
+
+  funnelLabels: {{ (funnel_labels or []) | tojson }},
+  funnelValues: {{ (funnel_values or []) | tojson }},
+  funnelSummaryData: {{ (funnel_summary_data or {}) | tojson }},
+
+  cp1MonthlyDetails: {{ (cp1_monthly_details or {}) | tojson }},
+  cp2MonthlyDetails: {{ (cp2_monthly_details or {}) | tojson }}
+};
+</script>
+
+<script src="{{ url_for('static', filename='js/ehs_dashboard.js') }}"></script>
+
+
+<style>
+  .funnel-summary-scroll {
+    max-height: 260px;
+    overflow-y: auto;
+    overflow-x: auto;
+  }
+
+  .monthly-detail-scroll {
+    max-height: 320px;
+    overflow-y: auto;
+    overflow-x: auto;
+  }
+
+  .funnel-summary-scroll table,
+  .monthly-detail-scroll table {
+    margin-bottom: 0;
+  }
+
+  .funnel-summary-scroll thead th,
+  .monthly-detail-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f8f9fa;
+  }
+</style>
+
 {% endblock %}
