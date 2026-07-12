@@ -28,7 +28,14 @@ pyinstaller --name "NTSR_System" ^
   --hidden-import="pandas" ^
   run.py
 
+:: 建立方便使用者的啟動捷徑
+echo @echo off > dist\NTSR_System\點擊我啟動系統.bat
+echo echo 正在啟動 NTSR 系統，請勿關閉此視窗... >> dist\NTSR_System\點擊我啟動系統.bat
+echo start "" NTSR_System.exe >> dist\NTSR_System\點擊我啟動系統.bat
+echo exit >> dist\NTSR_System\點擊我啟動系統.bat
+
 echo ===================================================
 echo   打包完成！請至 dist\NTSR_System 資料夾查看
+echo   使用者只需點擊「點擊我啟動系統.bat」即可自動開啟網頁！
 echo ===================================================
 pause
