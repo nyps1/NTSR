@@ -115,6 +115,8 @@ def drop_objects(conn):
 
     cursor.execute("DROP TABLE IF EXISTS users;")
 
+    cursor.execute("DROP TABLE IF EXISTS dynamic_form_fields;")
+
     cursor.execute("PRAGMA foreign_keys = ON;")
 
     conn.commit()
@@ -209,10 +211,11 @@ def create_tables(conn):
     # 5.5 Dynamic Form Fields
     # =========================
     cursor.execute("""
-    CREATE TABLE IF NOT EXISTS dynamic_form_fields (
+        CREATE TABLE IF NOT EXISTS dynamic_form_fields (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         field_key TEXT NOT NULL UNIQUE,
         label TEXT NOT NULL,
+        section TEXT NOT NULL DEFAULT 'Basic Information',
         field_type TEXT NOT NULL DEFAULT 'text',
         options TEXT,
         is_required INTEGER NOT NULL DEFAULT 0,

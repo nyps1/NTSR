@@ -1,12 +1,15 @@
 import os
 import argparse
 import logging
+import traceback
+from collections import Counter
 from datetime import datetime
 from io import BytesIO
+from time import perf_counter
 
 import pandas as pd
+from sqlalchemy import func, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import func
 
 from app.extensions import db
 from app.models import Request, User
@@ -79,33 +82,126 @@ def get_by_key(row, col_map, key):
         return None
     return row.get(col)
 
+def shorten_text(value, max_length=1000):
+    """
+    避免資料庫錯誤或欄位內容太長，造成 log 難以閱讀。
+    """
+    if value is None:
+        return ""
+
+    text_value = str(value).replace("\n", " ").replace("\r", " ").strip()
+
+    if len(text_value) > max_length:
+        return text_value[:max_length] + "...[truncated]"
+
+    return text_value
+
+
+def get_exception_message(exception):
+    """
+    取得較完整、適合記錄到報表及後端 log 的錯誤訊息。
+    """
+    error_type = type(exception).__name__
+
+    if isinstance(exception, IntegrityError):
+        original_error = getattr(exception, "orig", None)
+        original_message = str(original_error or exception)
+
+        statement = getattr(exception, "statement", None)
+        params = getattr(exception, "params", None)
+
+        details = [
+            f"Error Type: {error_type}",
+            f"Database Error: {shorten_text(original_message)}",
+        ]
+
+        if statement:
+            details.append(f"SQL: {shorten_text(statement)}")
+
+        if params:
+            details.append(f"Parameters: {shorten_text(params)}")
+
+        return " | ".join(details)
+
+    return f"Error Type: {error_type} | Message: {shorten_text(exception)}"
+
+
+def build_row_context(row, col_map):
+    """
+    建立失敗列的關鍵資料，方便從後端 log 判斷是哪筆資料發生問題。
+    """
+    important_keys = [
+        "ntsr_no",
+        "pgp_type",
+        "product_project",
+        "module",
+        "part_no",
+        "coordinator",
+        "pr_issuer",
+        "pr_issuer_dept",
+        "ntsr_register_date",
+        "pr_status",
+        "cp_minus1_result",
+        "cp1_result",
+        "cp2_result",
+        "cp3_result",
+    ]
+
+    context = {}
+
+    for key in important_keys:
+        value = clean(get_by_key(row, col_map, key))
+
+        if value is not None:
+            context[key] = shorten_text(value, max_length=200)
+
+    return context
+
 # =========================
 # Sequence Sync
 # =========================
 
 def sync_ntsr_sequence():
     """
-    Syncs the SQLite ntsr_monthly_seq table to the max NTSR number currently in the requests table
-    so that auto-generation doesn't conflict with manually imported NTSR numbers.
+    Sync SQLite ntsr_monthly_seq table to the maximum sequence
+    currently found in the requests table.
     """
     try:
-        # NTSR format is NTSRYYMMXXX (length 11)
-        # e.g. NTSR2607004 -> YYMM is 2607, XXX is 004
         sql = """
         INSERT OR REPLACE INTO ntsr_monthly_seq (year_month, seq)
-        SELECT 
-            '20' || substr(ntsr_no, 5, 4) as ym,
-            MAX(CAST(substr(ntsr_no, 9, 3) AS INTEGER)) as max_seq
+        SELECT
+            '20' || substr(ntsr_no, 5, 4) AS ym,
+            MAX(CAST(substr(ntsr_no, 9, 3) AS INTEGER)) AS max_seq
         FROM requests
         WHERE ntsr_no LIKE 'NTSR_______'
         GROUP BY substr(ntsr_no, 5, 4);
         """
-        db.session.execute(sql)
+
+        db.session.execute(text(sql))
         db.session.commit()
-        logger.info("Successfully synced ntsr_monthly_seq to max imported sequences.")
+
+        logger.info(
+            "NTSR sequence synchronization completed successfully."
+        )
+
+        return {
+            "success": True,
+            "message": "Sequence synchronized successfully",
+        }
+
     except Exception as e:
         db.session.rollback()
-        logger.error(f"Failed to sync NTSR sequence: {e}")
+
+        logger.exception(
+            "NTSR sequence synchronization failed. Error=%s",
+            get_exception_message(e),
+        )
+
+        return {
+            "success": False,
+            "message": get_exception_message(e),
+        }
+
 
 # =========================
 # Column Mapping
@@ -281,141 +377,597 @@ def apply_custom_fields(req, row, col_map):
 # Web API & CLI
 # =========================
 
-def import_excel_file(excel_file, sheet_name=DEFAULT_SHEET_NAME, update_existing=True, dry_run=False):
+def import_excel_file(
+    excel_file,
+    sheet_name=DEFAULT_SHEET_NAME,
+    update_existing=True,
+    dry_run=False,
+):
+    started_at = datetime.now()
+    start_timer = perf_counter()
+
     report_rows = []
+    failure_details = []
+    skipped_details = []
+    success_details = []
+    failure_reason_counter = Counter()
 
-    if hasattr(excel_file, "read"):
-        file_bytes = BytesIO(excel_file.read())
-        try:
-            excel_file.seek(0)
-        except Exception:
-            pass
-        df = pd.read_excel(file_bytes, sheet_name=sheet_name if sheet_name else 0, engine="openpyxl")
-    else:
-        if not os.path.exists(excel_file):
-            raise FileNotFoundError(f"Excel file not found: {excel_file}")
-        df = pd.read_excel(excel_file, sheet_name=sheet_name if sheet_name else 0, engine="openpyxl")
+    source_name = getattr(excel_file, "filename", None)
 
-    first_col = normalize_header(df.columns[0]) if len(df.columns) else ""
-    if first_col.lower() in ["項目", "item", "no", "no."]:
-        df = df.iloc[:, 1:].copy()
+    if not source_name:
+        source_name = str(excel_file)
 
-    col_map = build_column_map(df.columns)
+    logger.info("=" * 80)
+    logger.info("IMPORT STARTED")
+    logger.info(
+        "Source=%s | Sheet=%s | UpdateExisting=%s | DryRun=%s | RunID=%s",
+        source_name,
+        sheet_name,
+        update_existing,
+        dry_run,
+        RUN_ID,
+    )
 
-    logger.info("===== START IMPORT =====")
-    logger.info(f"Update existing: {update_existing}")
-    logger.info(f"Column map: {col_map}")
+    try:
+        # -------------------------------------------------
+        # Read Excel
+        # -------------------------------------------------
+        if hasattr(excel_file, "read"):
+            file_bytes = BytesIO(excel_file.read())
 
-    default_user = User.query.filter_by(username="user").first() or User.query.first()
-    if not default_user:
-        raise RuntimeError("DB has no user, cannot assign applicant_id")
+            try:
+                excel_file.seek(0)
+            except Exception:
+                pass
 
-    success = 0
-    skipped = 0
-    updated = 0
-    failed = 0
+            df = pd.read_excel(
+                file_bytes,
+                sheet_name=sheet_name if sheet_name else 0,
+                engine="openpyxl",
+            )
+        else:
+            if not os.path.exists(excel_file):
+                raise FileNotFoundError(
+                    f"Excel file not found: {excel_file}"
+                )
 
-    for idx, row in df.iterrows():
-        excel_row = idx + 2
-        ntsr_no = clean(get_by_key(row, col_map, "ntsr_no"))
+            df = pd.read_excel(
+                excel_file,
+                sheet_name=sheet_name if sheet_name else 0,
+                engine="openpyxl",
+            )
 
-        report = {
-            "Excel Row": excel_row,
-            "NTSR No.": ntsr_no,
-            "Import Status": "",
-            "Reason": "",
-            "Action Needed": "",
+        logger.info(
+            "Excel loaded successfully. Rows=%s | Columns=%s",
+            len(df.index),
+            len(df.columns),
+        )
+
+        logger.info(
+            "Original Excel columns=%s",
+            [normalize_header(col) for col in df.columns],
+        )
+
+        # -------------------------------------------------
+        # Remove sequence column
+        # -------------------------------------------------
+        first_col = normalize_header(df.columns[0]) if len(df.columns) else ""
+
+        if first_col.lower() in ["項目", "item", "no", "no."]:
+            logger.info(
+                "Removed first sequence column. Column=%s",
+                first_col,
+            )
+            df = df.iloc[:, 1:].copy()
+
+        # -------------------------------------------------
+        # Build column map
+        # -------------------------------------------------
+        col_map = build_column_map(df.columns)
+
+        logger.info("Column map=%s", col_map)
+
+        required_columns = {
+            "ntsr_no": "NTSR No",
         }
 
-        if not ntsr_no:
-            skipped += 1
-            report.update({
-                "Import Status": "SKIPPED",
-                "Reason": "NTSR No. 空白",
-                "Action Needed": "請補 NTSR No.",
-            })
-            report_rows.append(report)
-            continue
+        missing_columns = [
+            excel_name
+            for key, excel_name in required_columns.items()
+            if key not in col_map
+        ]
 
-        try:
-            existing = Request.query.filter_by(ntsr_no=ntsr_no).first()
+        if missing_columns:
+            raise ValueError(
+                "Required Excel columns are missing: "
+                + ", ".join(missing_columns)
+            )
 
-            if existing and not update_existing:
+        mapped_keys = sorted(col_map.keys())
+
+        logger.info(
+            "Mapped columns count=%s | Mapped keys=%s",
+            len(mapped_keys),
+            mapped_keys,
+        )
+
+        # -------------------------------------------------
+        # Find default applicant
+        # -------------------------------------------------
+        default_user = (
+            User.query.filter_by(username="user").first()
+            or User.query.first()
+        )
+
+        if not default_user:
+            raise RuntimeError(
+                "DB has no user, cannot assign applicant_id"
+            )
+
+        logger.info(
+            "Default user selected. ID=%s | Username=%s",
+            default_user.id,
+            getattr(default_user, "username", None),
+        )
+
+        success = 0
+        skipped = 0
+        updated = 0
+        failed = 0
+
+        total_rows = len(df.index)
+
+        # -------------------------------------------------
+        # Process rows
+        # -------------------------------------------------
+        for row_number, (idx, row) in enumerate(
+            df.iterrows(),
+            start=1,
+        ):
+            row_start_timer = perf_counter()
+            excel_row = idx + 2
+            ntsr_no = clean(
+                get_by_key(row, col_map, "ntsr_no")
+            )
+
+            report = {
+                "Excel Row": excel_row,
+                "NTSR No.": ntsr_no,
+                "Import Status": "",
+                "Reason": "",
+                "Error Type": "",
+                "Action Needed": "",
+                "Duration Seconds": "",
+            }
+
+            logger.info(
+                "[%s/%s] Processing ExcelRow=%s | NTSR=%s",
+                row_number,
+                total_rows,
+                excel_row,
+                ntsr_no or "(blank)",
+            )
+
+            # ---------------------------------------------
+            # Skip blank NTSR number
+            # ---------------------------------------------
+            if not ntsr_no:
                 skipped += 1
+
+                duration = round(
+                    perf_counter() - row_start_timer,
+                    4,
+                )
+
+                skip_detail = {
+                    "excel_row": excel_row,
+                    "ntsr_no": None,
+                    "reason": "NTSR No. 空白",
+                }
+
+                skipped_details.append(skip_detail)
+
                 report.update({
                     "Import Status": "SKIPPED",
-                    "Reason": "系統已有此 NTSR",
-                    "Action Needed": "如需覆蓋請啟用 update_existing",
+                    "Reason": "NTSR No. 空白",
+                    "Error Type": "",
+                    "Action Needed": "請補 NTSR No.",
+                    "Duration Seconds": duration,
                 })
+
                 report_rows.append(report)
+
+                logger.warning(
+                    "[%s/%s] SKIPPED | ExcelRow=%s | "
+                    "Reason=NTSR No. is blank | Duration=%ss",
+                    row_number,
+                    total_rows,
+                    excel_row,
+                    duration,
+                )
+
                 continue
 
-            if existing:
-                req = existing
-                action = "UPDATED"
-            else:
-                req = Request(ntsr_no=ntsr_no, applicant_id=default_user.id)
-                action = "SUCCESS"
-                db.session.add(req)
+            try:
+                existing = Request.query.filter_by(
+                    ntsr_no=ntsr_no
+                ).first()
 
-            apply_row_to_request(req=req, row=row, col_map=col_map, default_user=default_user)
-            db.session.flush()
-            apply_custom_fields(req, row, col_map)
+                # -----------------------------------------
+                # Existing record but update disabled
+                # -----------------------------------------
+                if existing and not update_existing:
+                    skipped += 1
 
-            if dry_run:
+                    duration = round(
+                        perf_counter() - row_start_timer,
+                        4,
+                    )
+
+                    skip_detail = {
+                        "excel_row": excel_row,
+                        "ntsr_no": ntsr_no,
+                        "reason": "系統已有此 NTSR",
+                    }
+
+                    skipped_details.append(skip_detail)
+
+                    report.update({
+                        "Import Status": "SKIPPED",
+                        "Reason": "系統已有此 NTSR",
+                        "Error Type": "",
+                        "Action Needed":
+                            "如需覆蓋請啟用 update_existing",
+                        "Duration Seconds": duration,
+                    })
+
+                    report_rows.append(report)
+
+                    logger.warning(
+                        "[%s/%s] SKIPPED | ExcelRow=%s | "
+                        "NTSR=%s | Reason=Existing record and "
+                        "update_existing is disabled | Duration=%ss",
+                        row_number,
+                        total_rows,
+                        excel_row,
+                        ntsr_no,
+                        duration,
+                    )
+
+                    continue
+
+                # -----------------------------------------
+                # Decide insert or update
+                # -----------------------------------------
+                if existing:
+                    req = existing
+                    action = "UPDATED"
+
+                    logger.debug(
+                        "Existing request found. "
+                        "RequestID=%s | NTSR=%s",
+                        req.id,
+                        ntsr_no,
+                    )
+                else:
+                    req = Request(
+                        ntsr_no=ntsr_no,
+                        applicant_id=default_user.id,
+                    )
+                    action = "SUCCESS"
+
+                    db.session.add(req)
+
+                    logger.debug(
+                        "Creating new request. NTSR=%s",
+                        ntsr_no,
+                    )
+
+                # -----------------------------------------
+                # Apply Excel data
+                # -----------------------------------------
+                apply_row_to_request(
+                    req=req,
+                    row=row,
+                    col_map=col_map,
+                    default_user=default_user,
+                )
+
+                db.session.flush()
+
+                apply_custom_fields(
+                    req=req,
+                    row=row,
+                    col_map=col_map,
+                )
+
+                request_id = getattr(req, "id", None)
+
+                # -----------------------------------------
+                # Commit or dry-run rollback
+                # -----------------------------------------
+                if dry_run:
+                    db.session.rollback()
+                else:
+                    db.session.commit()
+
+                if action == "UPDATED":
+                    updated += 1
+                else:
+                    success += 1
+
+                duration = round(
+                    perf_counter() - row_start_timer,
+                    4,
+                )
+
+                final_status = (
+                    f"DRY-RUN {action}"
+                    if dry_run
+                    else action
+                )
+
+                success_detail = {
+                    "excel_row": excel_row,
+                    "request_id": request_id,
+                    "ntsr_no": ntsr_no,
+                    "status": final_status,
+                    "duration_seconds": duration,
+                }
+
+                success_details.append(success_detail)
+
+                report.update({
+                    "Import Status": final_status,
+                    "Reason": "成功",
+                    "Error Type": "",
+                    "Action Needed": "-",
+                    "Duration Seconds": duration,
+                })
+
+                report_rows.append(report)
+
+                logger.info(
+                    "[%s/%s] %s | ExcelRow=%s | "
+                    "RequestID=%s | NTSR=%s | Duration=%ss",
+                    row_number,
+                    total_rows,
+                    final_status,
+                    excel_row,
+                    request_id,
+                    ntsr_no,
+                    duration,
+                )
+
+            except IntegrityError as e:
                 db.session.rollback()
-            else:
-                db.session.commit()
+                failed += 1
 
-            if action == "UPDATED":
-                updated += 1
-            else:
-                success += 1
+                duration = round(
+                    perf_counter() - row_start_timer,
+                    4,
+                )
 
-            report.update({
-                "Import Status": action if not dry_run else f"DRY-RUN {action}",
-                "Reason": "成功",
-                "Action Needed": "-",
-            })
-            report_rows.append(report)
+                error_type = type(e).__name__
+                error_message = get_exception_message(e)
+                row_context = build_row_context(row, col_map)
 
-        except IntegrityError as e:
-            db.session.rollback()
-            failed += 1
-            err_msg = str(e.orig) if hasattr(e, 'orig') else str(e)
-            logger.error(f"IntegrityError: {err_msg}")
-            report.update({
-                "Import Status": "FAILED",
-                "Reason": f"Constraint error: {err_msg}",
-                "Action Needed": "Check fields",
-            })
-            report_rows.append(report)
-        except Exception as e:
-            db.session.rollback()
-            failed += 1
-            report.update({
-                "Import Status": "FAILED",
-                "Reason": str(e),
-                "Action Needed": "Check logs",
-            })
-            report_rows.append(report)
+                failure_reason_counter[error_type] += 1
 
-    if not dry_run:
-        sync_ntsr_sequence()
+                failure_detail = {
+                    "excel_row": excel_row,
+                    "ntsr_no": ntsr_no,
+                    "error_type": error_type,
+                    "reason": error_message,
+                    "row_context": row_context,
+                    "duration_seconds": duration,
+                }
 
-    report_df = pd.DataFrame(report_rows)
-    report_df.to_excel(REPORT_FILE, index=False, engine="openpyxl")
+                failure_details.append(failure_detail)
 
-    logger.info("===== IMPORT FINISHED =====")
+                report.update({
+                    "Import Status": "FAILED",
+                    "Reason": error_message,
+                    "Error Type": error_type,
+                    "Action Needed":
+                        "檢查資料庫欄位長度、必填欄位、唯一值及外鍵",
+                    "Duration Seconds": duration,
+                })
+
+                report_rows.append(report)
+
+                logger.exception(
+                    "[%s/%s] FAILED | ExcelRow=%s | "
+                    "NTSR=%s | ErrorType=%s | Error=%s | "
+                    "RowContext=%s | Duration=%ss",
+                    row_number,
+                    total_rows,
+                    excel_row,
+                    ntsr_no,
+                    error_type,
+                    error_message,
+                    row_context,
+                    duration,
+                )
+
+            except Exception as e:
+                db.session.rollback()
+                failed += 1
+
+                duration = round(
+                    perf_counter() - row_start_timer,
+                    4,
+                )
+
+                error_type = type(e).__name__
+                error_message = get_exception_message(e)
+                row_context = build_row_context(row, col_map)
+
+                failure_reason_counter[error_type] += 1
+
+                failure_detail = {
+                    "excel_row": excel_row,
+                    "ntsr_no": ntsr_no,
+                    "error_type": error_type,
+                    "reason": error_message,
+                    "row_context": row_context,
+                    "duration_seconds": duration,
+                }
+
+                failure_details.append(failure_detail)
+
+                report.update({
+                    "Import Status": "FAILED",
+                    "Reason": error_message,
+                    "Error Type": error_type,
+                    "Action Needed": "檢查後端 log traceback",
+                    "Duration Seconds": duration,
+                })
+
+                report_rows.append(report)
+
+                # logger.exception automatically prints traceback
+                logger.exception(
+                    "[%s/%s] FAILED | ExcelRow=%s | "
+                    "NTSR=%s | ErrorType=%s | Error=%s | "
+                    "RowContext=%s | Duration=%ss",
+                    row_number,
+                    total_rows,
+                    excel_row,
+                    ntsr_no,
+                    error_type,
+                    error_message,
+                    row_context,
+                    duration,
+                )
+
+        # -------------------------------------------------
+        # Sequence synchronization
+        # -------------------------------------------------
+        sequence_sync_result = None
+
+        if not dry_run:
+            sequence_sync_result = sync_ntsr_sequence()
+        else:
+            sequence_sync_result = {
+                "success": True,
+                "message": "Skipped because this is a dry run",
+            }
+
+        # -------------------------------------------------
+        # Write report
+        # -------------------------------------------------
+        report_df = pd.DataFrame(report_rows)
+
+        report_df.to_excel(
+            REPORT_FILE,
+            index=False,
+            engine="openpyxl",
+        )
+
+        finished_at = datetime.now()
+        total_duration = round(
+            perf_counter() - start_timer,
+            3,
+        )
+
+        processed = success + updated + skipped + failed
+
+        result = {
+            "success": success,
+            "updated": updated,
+            "skipped": skipped,
+            "failed": failed,
+            "total_rows": total_rows,
+            "processed_rows": processed,
+            "dry_run": dry_run,
+            "started_at": started_at.isoformat(),
+            "finished_at": finished_at.isoformat(),
+            "duration_seconds": total_duration,
+            "source_file": source_name,
+            "sheet_name": sheet_name,
+            "report_file": os.path.abspath(REPORT_FILE),
+            "log_file": os.path.abspath(LOG_FILE),
+            "sequence_sync": sequence_sync_result,
+            "failure_summary": dict(failure_reason_counter),
+            "failures": failure_details,
+            "skipped_details": skipped_details,
+            "processed_details": success_details,
+        }
+
+        # -------------------------------------------------
+        # Detailed backend summary
+        # -------------------------------------------------
+        logger.info("-" * 80)
+        logger.info(
+            "Import completed. "
+            "Total=%s Processed=%s Success=%s Updated=%s "
+            "Skipped=%s Failed=%s DryRun=%s Duration=%ss",
+            total_rows,
+            processed,
+            success,
+            updated,
+            skipped,
+            failed,
+            dry_run,
+            total_duration,
+        )
+
+        logger.info(
+            "Failure summary=%s",
+            dict(failure_reason_counter),
+        )
+
+        if failure_details:
+            logger.error(
+                "Import contains %s failed rows.",
+                len(failure_details),
+            )
+
+            for failure in failure_details:
+                logger.error(
+                    "Failure detail | ExcelRow=%s | NTSR=%s | "
+                    "ErrorType=%s | Reason=%s | Context=%s",
+                    failure["excel_row"],
+                    failure["ntsr_no"],
+                    failure["error_type"],
+                    failure["reason"],
+                    failure["row_context"],
+                )
+
+        logger.info(
+            "Report file=%s",
+            os.path.abspath(REPORT_FILE),
+        )
+        logger.info(
+            "Log file=%s",
+            os.path.abspath(LOG_FILE),
+        )
+        logger.info("IMPORT FINISHED")
+        logger.info("=" * 80)
+
+        return result
+
+    except Exception as e:
+        db.session.rollback()
+
+        total_duration = round(
+            perf_counter() - start_timer,
+            3,
+        )
+
+        logger.exception(
+            "IMPORT ABORTED | Source=%s | Sheet=%s | "
+            "ErrorType=%s | Error=%s | Duration=%ss",
+            source_name,
+            sheet_name,
+            type(e).__name__,
+            get_exception_message(e),
+            total_duration,
+        )
+
+        raise
     
-    return {
-        "success": success,
-        "updated": updated,
-        "skipped": skipped,
-        "failed": failed,
-        "report_file": REPORT_FILE,
-    }
-
 def main():
     from app import create_app
     parser = argparse.ArgumentParser()
@@ -433,7 +985,39 @@ def main():
             update_existing=args.update_existing,
             dry_run=args.dry_run
         )
-        print(f"Finished: {res}")
+        print("=" * 80)
+        print("Import completed")
+        print(f"Total      : {res['total_rows']}")
+        print(f"Processed  : {res['processed_rows']}")
+        print(f"Success    : {res['success']}")
+        print(f"Updated    : {res['updated']}")
+        print(f"Skipped    : {res['skipped']}")
+        print(f"Failed     : {res['failed']}")
+        print(f"Dry Run    : {res['dry_run']}")
+        print(f"Duration   : {res['duration_seconds']} seconds")
+        print(f"Report File: {res['report_file']}")
+        print(f"Log File   : {res['log_file']}")
+
+        if res["failure_summary"]:
+            print("-" * 80)
+            print("Failure Summary:")
+
+            for error_type, count in res["failure_summary"].items():
+                print(f"  {error_type}: {count}")
+
+        if res["failures"]:
+            print("-" * 80)
+            print("Failed Rows:")
+
+            for failure in res["failures"]:
+                print(
+                    f"  Excel Row={failure['excel_row']} | "
+                    f"NTSR={failure['ntsr_no']} | "
+                    f"Type={failure['error_type']} | "
+                    f"Reason={failure['reason']}"
+                )
+
+        print("=" * 80)
 
 if __name__ == "__main__":
     main()
