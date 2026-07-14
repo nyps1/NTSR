@@ -9,11 +9,7 @@ venv/
 .venv/
 env/
 
-# Flask instance / database
-instance/
-*.db
-*.sqlite
-*.sqlite3
+
 
 # PyInstaller
 build/
@@ -25,13 +21,6 @@ logs/
 reports/
 backups/
 
-# Office files / temporary files
-~$*.docx
-~$*.xlsx
-*.docx
-
-# Local Excel data
-*.xlsx
 
 # IDE
 .vscode/

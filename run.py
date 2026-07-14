@@ -8,7 +8,7 @@ from app import create_app
 
 
 HOST = "0.0.0.0"
-PORT = 5000
+PORT = 5009
 BROWSER_URL = f"http://127.0.0.1:{PORT}/"
 BROWSER_DELAY_SECONDS = 1.5
 
