@@ -242,7 +242,7 @@ def create_tables(conn):
         applicant_id INTEGER NOT NULL,
 
         pgp_type TEXT NOT NULL
-            CHECK (pgp_type IN ('PGP', 'N-PGP')),
+            CHECK (pgp_type IN ('PGP', 'N-PGP', 'NA')),
 
         product_project TEXT NOT NULL,
         module TEXT NOT NULL,
@@ -261,41 +261,41 @@ def create_tables(conn):
         -- =====================
 
         electrical TEXT NOT NULL DEFAULT 'N'
-            CHECK (electrical IN ('Y', 'N')),
+            CHECK (electrical IN ('Y', 'N', 'NA')),
 
         ionizing_radiation TEXT NOT NULL DEFAULT 'N'
-            CHECK (ionizing_radiation IN ('Y', 'N')),
+            CHECK (ionizing_radiation IN ('Y', 'N', 'NA')),
 
         laser TEXT NOT NULL DEFAULT 'N'
-            CHECK (laser IN ('Y', 'N')),
+            CHECK (laser IN ('Y', 'N', 'NA')),
 
         lifting TEXT NOT NULL DEFAULT 'N'
-            CHECK (lifting IN ('Y', 'N')),
+            CHECK (lifting IN ('Y', 'N', 'NA')),
 
         chemical_gas TEXT NOT NULL DEFAULT 'N'
-            CHECK (chemical_gas IN ('Y', 'N')),
+            CHECK (chemical_gas IN ('Y', 'N', 'NA')),
 
         thermal TEXT NOT NULL DEFAULT 'N'
-            CHECK (thermal IN ('Y', 'N')),
+            CHECK (thermal IN ('Y', 'N', 'NA')),
 
         ergonomics TEXT NOT NULL DEFAULT 'N'
-            CHECK (ergonomics IN ('Y', 'N')),
+            CHECK (ergonomics IN ('Y', 'N', 'NA')),
 
         mechanical TEXT NOT NULL DEFAULT 'N'
-            CHECK (mechanical IN ('Y', 'N')),
+            CHECK (mechanical IN ('Y', 'N', 'NA')),
 
         work_high_tool TEXT NOT NULL DEFAULT 'N'
-            CHECK (work_high_tool IN ('Y', 'N')),
+            CHECK (work_high_tool IN ('Y', 'N', 'NA')),
 
         safety_risk TEXT NOT NULL DEFAULT 'N'
-            CHECK (safety_risk IN ('Y', 'N')),
+            CHECK (safety_risk IN ('Y', 'N', 'NA')),
 
         -- =====================
         -- Safety Information
         -- =====================
 
         safety_certified TEXT NOT NULL DEFAULT 'N'
-            CHECK (safety_certified IN ('Y', 'N')),
+            CHECK (safety_certified IN ('Y', 'N', 'NA')),
 
         safety_certification TEXT NOT NULL,
         function_description TEXT NOT NULL,
@@ -314,7 +314,7 @@ def create_tables(conn):
         -- =====================
 
         pr_status TEXT NOT NULL
-            CHECK (pr_status IN ('未開PR', '已開PR')),
+            CHECK (pr_status IN ('未開PR', '已開PR', 'NA')),
 
         planned_pr_date TEXT NOT NULL,
         planned_entry_date TEXT NOT NULL,
@@ -331,7 +331,8 @@ def create_tables(conn):
                     ' -- ',
                     'Requires action',
                     'Passed',
-                    'Cancel'
+                    'Cancel',
+                    'NA'
                 )
                 OR cp_minus1_result IS NULL
             ),
@@ -351,7 +352,8 @@ def create_tables(conn):
                     ' -- ',
                     'Requires action',
                     'Passed',
-                    'Cancel'
+                    'Cancel',
+                    'NA'
                 )
                 OR cp0_result IS NULL
             ),
@@ -371,7 +373,8 @@ def create_tables(conn):
                     ' -- ',
                     'Requires action',
                     'Passed',
-                    'Cancel'
+                    'Cancel',
+                    'NA'
                 )
                 OR cp1_result IS NULL
             ),
@@ -391,7 +394,8 @@ def create_tables(conn):
                     ' -- ',
                     'Requires action',
                     'Passed',
-                    'Cancel'
+                    'Cancel',
+                    'NA'
                 )
                 OR cp2_result IS NULL
             ),
@@ -411,7 +415,8 @@ def create_tables(conn):
                     ' -- ',
                     'Requires action',
                     'Passed',
-                    'Cancel'
+                    'Cancel',
+                    'NA'
                 )
                 OR cp3_result IS NULL
             ),

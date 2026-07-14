@@ -10,7 +10,7 @@ class Request(db.Model):
         # =====================
         # Basic checks
         # =====================
-        CheckConstraint("pgp_type IN ('PGP', 'N-PGP')"),
+        CheckConstraint("pgp_type IN ('PGP', 'N-PGP', 'NA')"),
 
         CheckConstraint("""
             (
@@ -29,22 +29,22 @@ class Request(db.Model):
         # =====================
         # Risk type checks
         # =====================
-        CheckConstraint("electrical IN ('Y','N')"),
-        CheckConstraint("ionizing_radiation IN ('Y','N')"),
-        CheckConstraint("laser IN ('Y','N')"),
-        CheckConstraint("lifting IN ('Y','N')"),
-        CheckConstraint("chemical_gas IN ('Y','N')"),
-        CheckConstraint("thermal IN ('Y','N')"),
-        CheckConstraint("ergonomics IN ('Y','N')"),
-        CheckConstraint("mechanical IN ('Y','N')"),
-        CheckConstraint("work_high_tool IN ('Y','N')"),
-        CheckConstraint("safety_risk IN ('Y','N')"),
+        CheckConstraint("electrical IN ('Y','N','NA')"),
+        CheckConstraint("ionizing_radiation IN ('Y','N','NA')"),
+        CheckConstraint("laser IN ('Y','N','NA')"),
+        CheckConstraint("lifting IN ('Y','N','NA')"),
+        CheckConstraint("chemical_gas IN ('Y','N','NA')"),
+        CheckConstraint("thermal IN ('Y','N','NA')"),
+        CheckConstraint("ergonomics IN ('Y','N','NA')"),
+        CheckConstraint("mechanical IN ('Y','N','NA')"),
+        CheckConstraint("work_high_tool IN ('Y','N','NA')"),
+        CheckConstraint("safety_risk IN ('Y','N','NA')"),
 
         # =====================
         # Safety / PR checks
         # =====================
-        CheckConstraint("safety_certified IN ('Y','N')"),
-        CheckConstraint("pr_status IN ('未開PR','已開PR')"),
+        CheckConstraint("safety_certified IN ('Y','N','NA')"),
+        CheckConstraint("pr_status IN ('未開PR','已開PR','NA')"),
 
         # =====================
         # CP result checks
@@ -54,7 +54,8 @@ class Request(db.Model):
                 ' -- ',
                 'Requires action',
                 'Passed',
-                'Cancel'
+                'Cancel',
+                'NA'
             )
             OR cp_minus1_result IS NULL
         """),
@@ -64,7 +65,8 @@ class Request(db.Model):
                 ' -- ',
                 'Requires action',
                 'Passed',
-                'Cancel'
+                'Cancel',
+                'NA'
             )
             OR cp0_result IS NULL
         """),
@@ -74,7 +76,8 @@ class Request(db.Model):
                 ' -- ',
                 'Requires action',
                 'Passed',
-                'Cancel'
+                'Cancel',
+                'NA'
             )
             OR cp1_result IS NULL
         """),
@@ -84,7 +87,8 @@ class Request(db.Model):
                 ' -- ',
                 'Requires action',
                 'Passed',
-                'Cancel'
+                'Cancel',
+                'NA'
             )
             OR cp2_result IS NULL
         """),
@@ -94,7 +98,8 @@ class Request(db.Model):
                 ' -- ',
                 'Requires action',
                 'Passed',
-                'Cancel'
+                'Cancel',
+                'NA'
             )
             OR cp3_result IS NULL
         """),

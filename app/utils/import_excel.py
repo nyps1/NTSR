@@ -294,14 +294,14 @@ def apply_row_to_request(req, row, col_map, default_user):
     """
     req.applicant_id = getattr(req, "applicant_id", None) or default_user.id
     
-    req.pgp_type = clean(get_by_key(row, col_map, "pgp_type"))
-    req.product_project = clean(get_by_key(row, col_map, "product_project"))
-    req.module = clean(get_by_key(row, col_map, "module"))
-    req.part_no = clean(get_by_key(row, col_map, "part_no"))
-    req.part_description = clean(get_by_key(row, col_map, "part_description"))
-    req.coordinator = clean(get_by_key(row, col_map, "coordinator"))
-    req.pr_issuer = clean(get_by_key(row, col_map, "pr_issuer"))
-    req.pr_issuer_dept = clean(get_by_key(row, col_map, "pr_issuer_dept"))
+    req.pgp_type = clean(get_by_key(row, col_map, "pgp_type")) or ""
+    req.product_project = clean(get_by_key(row, col_map, "product_project")) or ""
+    req.module = clean(get_by_key(row, col_map, "module")) or ""
+    req.part_no = clean(get_by_key(row, col_map, "part_no")) or ""
+    req.part_description = clean(get_by_key(row, col_map, "part_description")) or ""
+    req.coordinator = clean(get_by_key(row, col_map, "coordinator")) or ""
+    req.pr_issuer = clean(get_by_key(row, col_map, "pr_issuer")) or ""
+    req.pr_issuer_dept = clean(get_by_key(row, col_map, "pr_issuer_dept")) or ""
     req.ntsr_register_date = parse_date(get_by_key(row, col_map, "ntsr_register_date")) or datetime.today().date()
     
     req.electrical = clean(get_by_key(row, col_map, "electrical")) or "N"
@@ -325,8 +325,8 @@ def apply_row_to_request(req, row, col_map, default_user):
     req.tool_user = clean(get_by_key(row, col_map, "tool_user")) or ""
     
     req.pr_status = clean(get_by_key(row, col_map, "pr_status")) or "未開PR"
-    req.planned_pr_date = parse_date(get_by_key(row, col_map, "planned_pr_date"))
-    req.planned_entry_date = parse_date(get_by_key(row, col_map, "planned_entry_date"))
+    req.planned_pr_date = parse_date(get_by_key(row, col_map, "planned_pr_date")) or datetime.today().date()
+    req.planned_entry_date = parse_date(get_by_key(row, col_map, "planned_entry_date")) or datetime.today().date()
     
     def _fix_cp_result(val):
         if val == "--" or val == "-":
