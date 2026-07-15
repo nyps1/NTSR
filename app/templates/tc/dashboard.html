@@ -15,20 +15,20 @@
 
     <!-- Case Intake -->
     <div class="col-md-4">
-        <div class="card shadow-sm dashboard-card h-100 border-warning">
+        <div class="card shadow-sm dashboard-card h-100">
             <div class="card-body">
-                <h5 class="card-title text-warning">
+                <h5 class="card-title">
                     Case Intake
                 </h5>
                 <p class="card-text text-muted">
                     Requests pending TC intake decision.
                 </p>
                 <div class="mb-3">
-                    <span class="badge bg-warning text-dark fs-6">
+                    <span class="badge bg-primary fs-6">
                         {{ intake_pending_count or 0 }} pending
                     </span>
                 </div>
-                <a href="{{ url_for('tc.intake_pending_list') }}" class="btn btn-warning">
+                <a href="{{ url_for('tc.intake_pending_list') }}" class="btn btn-primary">
                     View Intake List
                 </a>
             </div>

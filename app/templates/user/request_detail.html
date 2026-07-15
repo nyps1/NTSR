@@ -116,8 +116,8 @@
             {% else %}
             <!-- Intake -->
             <div class="col-md-6 col-lg">
-                <div class="border rounded p-3 h-100 border-warning">
-                    <div class="detail-label mb-2 text-warning">Intake</div>
+                <div class="border rounded p-3 h-100">
+                    <div class="detail-label mb-2">Intake</div>
 
                     {% if r.intake_result == "Y" %}
                         <span class="badge bg-success">Y (Accepted)</span>
@@ -442,7 +442,7 @@
             </div>
             {% else %}
             <div class="col-md-12">
-                <div class="detail-label text-warning">Intake Notes</div>
+                <div class="detail-label">Intake Notes</div>
                 <div class="detail-value">{{ r.intake_notes or '-' }}</div>
             </div>
             {% endif %}

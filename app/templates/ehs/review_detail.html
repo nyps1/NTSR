@@ -25,6 +25,7 @@
 {% endmacro %}
 
 
+{% set is_fast_track = (r.calculate_safety_risk() == 'N') or (r.safety_risk == 'N') %}
 <div class="page-header mb-4">
     <h1 class="h3 mb-1">
         {% if step == "cp_minus1" %}
@@ -321,6 +322,7 @@
             
 
 
+            {% if not is_fast_track %}
             <!-- CP1 -->
             <div class="border rounded p-3 mb-4">
                 <h5 class="mb-3">CP1</h5>
@@ -379,6 +381,42 @@
 
                 </div>
             </div>
+            {% else %}
+            <!-- Intake (Read-only for EHS) -->
+            <div class="border rounded p-3 mb-4">
+                <h5 class="mb-3">Intake</h5>
+
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Intake Reviewer</label>
+                        <div class="form-control bg-light">{% if r.intake_reviewer %}{{ r.intake_reviewer.full_name }}{% else %}-{% endif %}</div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Intake Result</label>
+                        <div class="form-control bg-light">
+                            {% if r.intake_result == "Y" %}
+                                Y (Accepted)
+                            {% elif r.intake_result == "N" %}
+                                N (Rejected)
+                            {% else %}
+                                Pending
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Intake Date</label>
+                        <div class="form-control bg-light">{{ r.intake_date or '-' }}</div>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">Intake Notes</label>
+                        <div class="form-control bg-light" style="min-height: 80px;">{{ r.intake_notes or '-' }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
 
 
             <!-- CP3 -->
