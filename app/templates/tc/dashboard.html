@@ -13,23 +13,23 @@
 
 <div class="row g-4 mt-2">
 
-    <!-- Acceptance Pending -->
+    <!-- Case Intake -->
     <div class="col-md-4">
         <div class="card shadow-sm dashboard-card h-100 border-warning">
             <div class="card-body">
                 <h5 class="card-title text-warning">
-                    <i class="bi bi-inbox me-2"></i>Acceptance Pending
+                    Case Intake
                 </h5>
                 <p class="card-text text-muted">
-                    Fast-Track Requests waiting for TC acceptance.
+                    Requests pending TC intake decision.
                 </p>
                 <div class="mb-3">
                     <span class="badge bg-warning text-dark fs-6">
-                        {{ acceptance_pending_count or 0 }} pending
+                        {{ intake_pending_count or 0 }} pending
                     </span>
                 </div>
-                <a href="{{ url_for('tc.acceptance_pending_list') }}" class="btn btn-warning">
-                    View Acceptance List
+                <a href="{{ url_for('tc.intake_pending_list') }}" class="btn btn-warning">
+                    View Intake List
                 </a>
             </div>
         </div>
@@ -71,7 +71,7 @@
             <div class="card-body">
 
                 <h5 class="card-title">
-                    CP3 History
+                    TC History
                 </h5>
 
                 <p class="card-text text-muted">
@@ -80,7 +80,7 @@
 
                 <div class="mb-3">
                     <span class="badge bg-secondary fs-6">
-                        {{ cp3_history_count or 0 }} completed
+                        {{ tc_history_count or 0 }} completed
                     </span>
                 </div>
 

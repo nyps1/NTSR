@@ -104,7 +104,7 @@ class Request(db.Model):
             OR cp3_result IS NULL
         """),
 
-        CheckConstraint("tc_accepted IN (' -- ', 'Y', 'N', 'NA')"),
+        CheckConstraint("intake_result IN (' -- ', 'Y', 'N') OR intake_result IS NULL"),
 
         {"sqlite_autoincrement": True},
     )
@@ -416,10 +416,29 @@ class Request(db.Model):
         nullable=True
     )
 
-    tc_accepted = db.Column(
+    # =====================
+    # TC Case Intake
+    # =====================
+    intake_result = db.Column(
         db.String(20),
-        nullable=False,
+        nullable=True,
         default=" -- "
+    )
+
+    intake_date = db.Column(
+        db.Date,
+        nullable=True
+    )
+
+    intake_reviewer_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=True
+    )
+
+    intake_notes = db.Column(
+        db.Text,
+        nullable=True
     )
 
     # =====================
@@ -446,6 +465,11 @@ class Request(db.Model):
     applicant = db.relationship(
         "User",
         foreign_keys=[applicant_id]
+    )
+
+    intake_reviewer = db.relationship(
+        "User",
+        foreign_keys=[intake_reviewer_id]
     )
 
 

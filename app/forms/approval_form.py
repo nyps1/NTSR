@@ -102,8 +102,17 @@ class CP3ReviewForm(FlaskForm):
         validators=[Optional()]
     )
 
-    tc_accepted = SelectField(
-        "TC Fast-Track Decision",
+
+    submit = SubmitField("Submit CP3")
+
+
+# =========================
+# Intake Review Form
+# Used by TC route for Case Intake
+# =========================
+class IntakeReviewForm(FlaskForm):
+    intake_result = SelectField(
+        "Intake Result",
         choices=[
             (" -- ", " -- "),
             ("Y", "Accept (Y)"),
@@ -113,6 +122,20 @@ class CP3ReviewForm(FlaskForm):
         default=" -- "
     )
 
-    submit = SubmitField("Submit CP3")
+    intake_date = DateField(
+        "Intake Date",
+        format="%Y-%m-%d",
+        validators=[Optional()]
+    )
 
+    intake_reviewer = StringField(
+        "Intake Reviewer",
+        validators=[Optional()]
+    )
 
+    intake_notes = TextAreaField(
+        "Intake Notes",
+        validators=[Optional()]
+    )
+
+    submit = SubmitField("Submit Intake")

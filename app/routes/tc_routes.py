@@ -11,10 +11,10 @@ from flask import (
 )
 
 from flask_login import login_required, current_user
-from sqlalchemy import or_, and_, func
+from sqlalchemy import or_, and_, not_
 
 from app.extensions import db
-from app.forms import CP3ReviewForm
+from app.forms import CP3ReviewForm, IntakeReviewForm
 from app.models import Request
 from app.utils.decorators import role_required
 
@@ -32,8 +32,12 @@ ALLOWED_CP_RESULTS = {
     "Passed",
 }
 
+ALLOWED_INTAKE_RESULTS = {
+    " -- ",
+    "Y",
+    "N",
+}
 
-from sqlalchemy import or_, and_, not_
 from app.core.filters import (
     has_safety_risk,
     is_not_cancelled_request,
@@ -47,7 +51,7 @@ from app.utils.helpers import (
 
 def get_cp3_result_from_form():
     """
-    不做 normalize，只接受 DB allowed values。
+    CP3 result validation.
     """
     value = request.form.get("cp3_result", EMPTY_RESULT)
 
@@ -64,13 +68,13 @@ def get_cp3_result_from_form():
 @login_required
 @role_required("tc")
 def dashboard():
-    acceptance_pending_count = (
+    intake_pending_count = (
         Request.query
         .filter(
             not_(has_safety_risk()),
             is_not_cancelled_request(),
             Request.cp_minus1_result == "Passed",
-            Request.tc_accepted.in_([" -- ", None])
+            Request.intake_result.in_([" -- ", None])
         )
         .count()
     )
@@ -82,27 +86,111 @@ def dashboard():
             is_empty_result(Request.cp3_result),
             or_(
                 and_(has_safety_risk(), Request.cp2_result == "Passed"),
-                and_(not_(has_safety_risk()), Request.tc_accepted == "Y")
+                and_(not_(has_safety_risk()), Request.intake_result == "Y")
             )
         )
         .count()
     )
 
-    cp3_history_count = (
+    tc_history_count = (
         Request.query
         .filter(
             is_not_cancelled_request(),
-            cp3_has_any_result(),
-            or_(has_safety_risk(), Request.tc_accepted == "Y")
+            or_(
+                # Normal flow: safety_risk = Y, CP3 has result
+                and_(has_safety_risk(), cp3_has_any_result()),
+                # Fast-track rejected: safety_risk = N, intake = N
+                and_(not_(has_safety_risk()), Request.intake_result == "N"),
+                # Fast-track accepted + CP3 done: safety_risk = N, intake = Y, CP3 has result
+                and_(not_(has_safety_risk()), Request.intake_result == "Y", cp3_has_any_result()),
+            )
         )
         .count()
     )
 
     return render_template(
         "tc/dashboard.html",
-        acceptance_pending_count=acceptance_pending_count,
+        intake_pending_count=intake_pending_count,
         cp3_count=cp3_count,
-        cp3_history_count=cp3_history_count,
+        tc_history_count=tc_history_count,
+    )
+
+
+# =========================
+# Case Intake Pending List
+# =========================
+@tc_bp.route("/intake/pending")
+@login_required
+@role_required("tc")
+def intake_pending_list():
+    query = Request.query.filter(
+        not_(has_safety_risk()),
+        is_not_cancelled_request(),
+        Request.cp_minus1_result == "Passed",
+        Request.intake_result.in_([" -- ", None])
+    )
+
+    query, q = apply_ntsr_search(query)
+    rows = query.order_by(Request.created_at.asc()).all()
+
+    return render_template(
+        "tc/intake_pending_list.html",
+        rows=rows,
+        q=q
+    )
+
+
+# =========================
+# Intake Review (GET + POST)
+# =========================
+@tc_bp.route("/intake/<int:request_id>/review", methods=["GET", "POST"])
+@login_required
+@role_required("tc")
+def review_intake(request_id):
+    row = Request.query.get_or_404(request_id)
+
+    form = IntakeReviewForm(obj=row)
+
+    if form.validate_on_submit():
+        intake_result = form.intake_result.data
+        if intake_result not in ALLOWED_INTAKE_RESULTS:
+            intake_result = EMPTY_RESULT
+
+        row.intake_result = intake_result
+        row.intake_reviewer_id = current_user.id
+
+        if hasattr(form, "intake_date"):
+            row.intake_date = form.intake_date.data
+        else:
+            row.intake_date = None
+
+        if hasattr(form, "intake_notes"):
+            row.intake_notes = form.intake_notes.data
+        else:
+            row.intake_notes = request.form.get("intake_notes")
+
+        # Auto-fill date if result is set but date is empty
+        if row.intake_result != EMPTY_RESULT and not row.intake_date:
+            row.intake_date = date.today()
+
+        # Clear date if result is reset
+        if row.intake_result == EMPTY_RESULT:
+            row.intake_date = None
+
+        db.session.commit()
+
+        flash("Intake updated successfully.", "success")
+
+        return redirect(url_for("tc.intake_pending_list"))
+
+    service = DynamicFormService()
+    dynamic_fields = service.get_active_fields()
+    return render_template(
+        "tc/review_detail.html",
+        r=row,
+        form=form,
+        dynamic_fields=dynamic_fields,
+        is_intake_mode=True
     )
 
 
@@ -114,18 +202,16 @@ def dashboard():
 @role_required("tc")
 def cp3_list():
     """
-    CP3 Pending 條件：
-    1. With Safety Risk
-    2. Not Cancelled
-    3. CP2 Result = Passed
-    4. CP3 Result is empty
+    CP3 Pending conditions:
+    1. Normal flow: safety_risk = Y, CP2 Passed, CP3 empty
+    2. Fast-track: safety_risk = N, intake_result = Y, CP3 empty
     """
     query = Request.query.filter(
         is_not_cancelled_request(),
         is_empty_result(Request.cp3_result),
         or_(
             and_(has_safety_risk(), Request.cp2_result == "Passed"),
-            and_(not_(has_safety_risk()), Request.tc_accepted == "Y")
+            and_(not_(has_safety_risk()), Request.intake_result == "Y")
         )
     )
 
@@ -161,27 +247,21 @@ def review_cp3(request_id):
         row.cp3_reviewer_id = current_user.id
         row.cp3_result = cp3_result
 
-        # 新欄位：cp3_date
         if hasattr(form, "cp3_date"):
             row.cp3_date = form.cp3_date.data
         else:
             row.cp3_date = None
 
-        # 更新cp3_notes
         if hasattr(form, "cp3_notes"):
             row.cp3_notes = form.cp3_notes.data
         else:
             row.cp3_notes = request.form.get("cp3_notes")
 
-        # 更新 tc_accepted
-        if hasattr(form, "tc_accepted"):
-            row.tc_accepted = form.tc_accepted.data
-
-        # 有 CP3 result 但沒有日期，自動補今天
+        # Auto-fill date
         if row.cp3_result != EMPTY_RESULT and not row.cp3_date:
             row.cp3_date = date.today()
 
-        # 如果 CP3 result 被清空，日期也一起清空
+        # Clear date if result reset
         if row.cp3_result == EMPTY_RESULT:
             row.cp3_date = None
 
@@ -197,7 +277,8 @@ def review_cp3(request_id):
         "tc/review_detail.html",
         r=row,
         form=form,
-        dynamic_fields=dynamic_fields
+        dynamic_fields=dynamic_fields,
+        is_intake_mode=False
     )
 
 
@@ -209,17 +290,20 @@ def review_cp3(request_id):
 @role_required("tc")
 def history():
     """
-    TC History 條件：
-    1. With Safety Risk
-    2. Not Cancelled
-    3. CP3 result has value
+    TC History conditions:
+    1. Normal: safety_risk = Y, CP3 has result
+    2. Fast-track rejected: safety_risk = N, intake_result = N
+    3. Fast-track completed: safety_risk = N, intake_result = Y, CP3 has result
     """
     query = (
         Request.query
         .filter(
-            has_safety_risk(),
             is_not_cancelled_request(),
-            cp3_has_any_result(),
+            or_(
+                and_(has_safety_risk(), cp3_has_any_result()),
+                and_(not_(has_safety_risk()), Request.intake_result == "N"),
+                and_(not_(has_safety_risk()), Request.intake_result == "Y", cp3_has_any_result()),
+            )
         )
     )
 
@@ -233,60 +317,6 @@ def history():
 
     return render_template(
         "tc/history.html",
-        rows=rows,
-        q=q
-    )
-
-
-# =========================
-# Optional: TC CP3 Completed History
-# =========================
-@tc_bp.route("/cp3/history")
-@login_required
-@role_required("tc")
-def cp3_history():
-    query = (
-        Request.query
-        .filter(
-            has_safety_risk(),
-            is_not_cancelled_request(),
-            cp3_has_any_result(),
-        )
-    )
-
-    query, q = apply_ntsr_search(query)
-
-    rows = (
-        query
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    return render_template(
-        "tc/history.html",
-        rows=rows,
-        q=q
-    )
-
-# =========================
-# TC Acceptance Pending List
-# =========================
-@tc_bp.route("/acceptance/pending")
-@login_required
-@role_required("tc")
-def acceptance_pending_list():
-    query = Request.query.filter(
-        not_(has_safety_risk()),
-        is_not_cancelled_request(),
-        Request.cp_minus1_result == "Passed",
-        Request.tc_accepted.in_([" -- ", None])
-    )
-
-    query, q = apply_ntsr_search(query)
-    rows = query.order_by(Request.created_at.asc()).all()
-
-    return render_template(
-        "tc/acceptance_pending_list.html",
         rows=rows,
         q=q
     )

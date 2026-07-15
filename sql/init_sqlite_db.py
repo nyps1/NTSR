@@ -101,6 +101,7 @@ def drop_objects(conn):
     cursor.execute("DROP INDEX IF EXISTS idx_requests_cp1_result;")
     cursor.execute("DROP INDEX IF EXISTS idx_requests_cp2_result;")
     cursor.execute("DROP INDEX IF EXISTS idx_requests_cp3_result;")
+    cursor.execute("DROP INDEX IF EXISTS idx_requests_intake_result;")
 
 
     # Tables
@@ -438,10 +439,20 @@ def create_tables(conn):
         cp3_notes TEXT,
 
         -- =====================
-        -- TC Fast-Track
+        -- TC Case Intake
         -- =====================
-        tc_accepted TEXT NOT NULL DEFAULT ' -- '
-            CHECK (tc_accepted IN (' -- ', 'Y', 'N', 'NA')),
+        intake_result TEXT DEFAULT ' -- '
+            CHECK (
+                intake_result IN (' -- ', 'Y', 'N')
+                OR intake_result IS NULL
+            ),
+
+        intake_date TEXT,
+
+        intake_reviewer_id INTEGER
+            REFERENCES users(id),
+
+        intake_notes TEXT,
 
         -- =====================
         -- System
@@ -676,6 +687,11 @@ def create_indexes(conn):
     cursor.execute("""
     CREATE INDEX IF NOT EXISTS idx_requests_cp3_result
     ON requests(cp3_result);
+    """)
+
+    cursor.execute("""
+    CREATE INDEX IF NOT EXISTS idx_requests_intake_result
+    ON requests(intake_result);
     """)
 
 

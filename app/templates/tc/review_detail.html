@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}TC CP3 Review{% endblock %}
+{% block title %}TC Review{% endblock %}
 
 {% block content %}
 
@@ -49,8 +49,16 @@
 {% endmacro %}
 
 
+{# Determine if this is a fast-track case (Safety Risk = N) #}
+{% set is_fast_track = (r.calculate_safety_risk() == 'N') or (r.safety_risk == 'N') %}
+
+
 <div class="page-header mb-4">
-    <h1 class="h3 mb-1">CP3 Review</h1>
+    {% if is_intake_mode is defined and is_intake_mode %}
+        <h1 class="h3 mb-1">Case Intake Review</h1>
+    {% else %}
+        <h1 class="h3 mb-1">CP3 Review</h1>
+    {% endif %}
     <p class="text-muted mb-0">
         NTSR No.: {{ r.ntsr_no or '-' }}
     </p>
@@ -298,7 +306,7 @@
 
     <div class="card-body">
 
-        <!-- CP-1 -->
+        <!-- CP-1 Pre-screen (always shown) -->
         <div class="border rounded p-3 mb-4">
             <h5 class="mb-3">CP-1 Pre-screen</h5>
 
@@ -327,6 +335,51 @@
             </div>
         </div>
 
+
+        {% if is_fast_track %}
+        <!-- ========================= -->
+        <!-- FAST-TRACK: Intake (read-only display) -->
+        <!-- ========================= -->
+        <div class="border rounded p-3 mb-4 border-warning">
+            <h5 class="mb-3 text-warning">Intake</h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <div class="detail-label">Intake Reviewer</div>
+                    <div class="detail-value">{{ reviewer_name(r.intake_reviewer) }}</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="detail-label">Intake Result</div>
+                    <div class="detail-value">
+                        {% if r.intake_result == "Y" %}
+                            <span class="badge bg-success">Y (Accepted)</span>
+                        {% elif r.intake_result == "N" %}
+                            <span class="badge bg-danger">N (Rejected)</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Pending</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="detail-label">Intake Date</div>
+                    <div class="detail-value">{{ r.intake_date or '-' }}</div>
+                </div>
+
+                <div class="col-md-12">
+                    <div class="detail-label">Intake Notes</div>
+                    <div class="detail-value">{{ r.intake_notes or '-' }}</div>
+                </div>
+
+            </div>
+        </div>
+
+        {% else %}
+        <!-- ========================= -->
+        <!-- NORMAL FLOW: CP0, CP1, CP2 -->
+        <!-- ========================= -->
 
         <!-- CP0 -->
         <div class="border rounded p-3 mb-4">
@@ -417,10 +470,78 @@
             </div>
         </div>
 
+        {% endif %}
+
     </div>
 </div>
 
 
+<!-- ========================= -->
+<!-- FORM SECTION -->
+<!-- ========================= -->
+{% if is_intake_mode is defined and is_intake_mode %}
+<!-- ========================= -->
+<!-- INTAKE UPDATE FORM -->
+<!-- ========================= -->
+<div class="card shadow-sm mb-4 border-warning">
+    <div class="card-header bg-warning bg-opacity-10">
+        <strong>Update Intake</strong>
+    </div>
+
+    <div class="card-body">
+        <form method="POST">
+            {{ form.hidden_tag() }}
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    {{ form.intake_result.label(class="form-label") }}
+                    {{ form.intake_result(class="form-select") }}
+                    {% for error in form.intake_result.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.intake_date.label(class="form-label") }}
+                    {{ form.intake_date(class="form-control") }}
+                    {% for error in form.intake_date.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    {{ form.intake_reviewer.label(class="form-label") }}
+                    {{ form.intake_reviewer(class="form-control") }}
+                    {% for error in form.intake_reviewer.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-12">
+                    {{ form.intake_notes.label(class="form-label") }}
+                    {{ form.intake_notes(class="form-control", rows=4) }}
+                    {% for error in form.intake_notes.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-warning">
+                    Submit Intake
+                </button>
+
+                <a href="{{ url_for('tc.intake_pending_list') }}" class="btn btn-secondary ms-2">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% else %}
 <!-- ========================= -->
 <!-- CP3 UPDATE FORM -->
 <!-- ========================= -->
@@ -482,12 +603,13 @@
     </div>
 </div>
 
+{% endif %}
+
 
 <div class="mt-3 mb-4">
-    <a href="{{ url_for('tc.cp3_list') }}" class="btn btn-link">
-        ← Back to CP3 Pending List
+    <a href="{{ url_for('tc.dashboard') }}" class="btn btn-link">
+        &larr; Back to Dashboard
     </a>
 </div>
 
 {% endblock %}
-

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Acceptance Pending List{% endblock %}
+{% block title %}Case Intake{% endblock %}
 
 {% block content %}
 
 <div class="page-header">
-    <h1 class="h3 mb-1">Acceptance Pending List</h1>
+    <h1 class="h3 mb-1">Case Intake</h1>
     <p class="text-muted mb-0">
-        Final TC review pending cases.
+        Requests pending TC intake decision (Safety Risk = N).
     </p>
 </div>
 
@@ -36,7 +36,7 @@
                     Search
                 </button>
 
-                <a href="{{ url_for('tc.cp3_list') }}" class="btn btn-outline-secondary">
+                <a href="{{ url_for('tc.intake_pending_list') }}" class="btn btn-outline-secondary">
                     Clear
                 </a>
             </div>
@@ -48,13 +48,13 @@
 
 
 <!-- ========================= -->
-<!-- CP3 Pending Table -->
+<!-- Intake Pending Table -->
 <!-- ========================= -->
 <div class="card shadow-sm mt-3 mb-4">
     <div class="card-body">
 
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <strong>CP3 Pending Records</strong>
+            <strong>Intake Pending Records</strong>
 
             <span class="badge bg-secondary">
                 {{ rows|length }} record(s)
@@ -74,9 +74,8 @@
                         <th>Part Description</th>
                         <th>Coordinator</th>
                         <th>Safety Risk</th>
-                        <th>CP2 Result</th>
-                        <th>CP2 Date</th>
-                        <th>CP3 Result</th>
+                        <th>CP-1 Result</th>
+                        <th>CP-1 Date</th>
                         <th class="text-end" style="width: 110px;">Action</th>
                     </tr>
                 </thead>
@@ -113,45 +112,27 @@
                         </td>
 
                         <td>
-                            {% if r.safety_risk == "Y" %}
-                                <span class="badge bg-danger">Y</span>
-                            {% else %}
-                                <span class="badge bg-secondary">N</span>
-                            {% endif %}
+                            <span class="badge bg-secondary">N</span>
                         </td>
 
                         <td>
-                            {% if r.cp2_result == "Passed" %}
+                            {% if r.cp_minus1_result == "Passed" %}
                                 <span class="badge bg-success">Passed</span>
-                            {% elif r.cp2_result == "Requires action" %}
+                            {% elif r.cp_minus1_result == "Requires action" %}
                                 <span class="badge bg-danger">Requires action</span>
-                            {% elif r.cp2_result == "Cancel" %}
-                                <span class="badge bg-dark">Cancel</span>
                             {% else %}
                                 <span class="badge bg-secondary">Pending</span>
                             {% endif %}
                         </td>
 
                         <td>
-                            {{ r.cp2_date or '-' }}
-                        </td>
-
-                        <td>
-                            {% if r.cp3_result == "Passed" %}
-                                <span class="badge bg-success">Passed</span>
-                            {% elif r.cp3_result == "Requires action" %}
-                                <span class="badge bg-danger">Requires action</span>
-                            {% elif r.cp3_result == "Cancel" %}
-                                <span class="badge bg-dark">Cancel</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Pending</span>
-                            {% endif %}
+                            {{ r.cp_minus1_date or '-' }}
                         </td>
 
                         <td class="text-end">
                             <a
-                                href="{{ url_for('tc.review_cp3', request_id=r.id) }}"
-                                class="btn btn-sm btn-outline-primary"
+                                href="{{ url_for('tc.review_intake', request_id=r.id) }}"
+                                class="btn btn-sm btn-outline-warning"
                             >
                                 Review
                             </a>
@@ -159,8 +140,8 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="13" class="text-center text-muted py-4">
-                            No CP3 pending requests.
+                        <td colspan="11" class="text-center text-muted py-4">
+                            No intake pending requests.
                         </td>
                     </tr>
                     {% endfor %}
@@ -175,7 +156,7 @@
 
 <div class="mt-3">
     <a href="{{ url_for('tc.dashboard') }}" class="btn btn-link">
-        ← Back to Dashboard
+        &larr; Back to Dashboard
     </a>
 </div>
 
