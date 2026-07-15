@@ -97,4 +97,83 @@
 
 </div>
 
+<!-- ========================= -->
+<!-- Recent Cases Overview -->
+<!-- ========================= -->
+<div class="card shadow-sm mt-4">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Recent Cases Overview (Top 10)</h5>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 130px;">NTSR No</th>
+                        <th>Product / Project</th>
+                        <th>Module</th>
+                        <th>Coordinator</th>
+                        <th>Current Stage</th>
+                        <th class="text-end" style="width: 110px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in recent_cases %}
+                        {% set stage = '' %}
+                        {% set action_url = '' %}
+                        {% set badge_class = 'bg-secondary' %}
+
+                        {% if r.safety_risk == 'N' %}
+                            {% if r.intake_result in [' -- ', None, ''] %}
+                                {% set stage = 'Intake Pending' %}
+                                {% set action_url = url_for('tc.review_intake', request_id=r.id) %}
+                                {% set badge_class = 'bg-warning text-dark' %}
+                            {% elif r.intake_result == 'N' %}
+                                {% set stage = 'Intake Rejected (History)' %}
+                                {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
+                                {% set badge_class = 'bg-dark' %}
+                            {% else %}
+                                {% if r.cp3_result in [' -- ', None, ''] %}
+                                    {% set stage = 'CP3 Pending' %}
+                                    {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
+                                    {% set badge_class = 'bg-warning text-dark' %}
+                                {% else %}
+                                    {% set stage = 'Completed (History)' %}
+                                    {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
+                                    {% set badge_class = 'bg-success' %}
+                                {% endif %}
+                            {% endif %}
+                        {% else %}
+                            {% if r.cp3_result in [' -- ', None, ''] %}
+                                {% set stage = 'CP3 Pending' %}
+                                {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
+                                {% set badge_class = 'bg-warning text-dark' %}
+                            {% else %}
+                                {% set stage = 'Completed (History)' %}
+                                {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
+                                {% set badge_class = 'bg-success' %}
+                            {% endif %}
+                        {% endif %}
+
+                        <tr>
+                            <td><strong>{{ r.ntsr_no or '-' }}</strong></td>
+                            <td>{{ r.product_project or '-' }}</td>
+                            <td>{{ r.module or '-' }}</td>
+                            <td>{{ r.coordinator or '-' }}</td>
+                            <td>
+                                <span class="badge {{ badge_class }}">{{ stage }}</span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ action_url }}" class="btn btn-sm btn-outline-primary">View</a>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">No recent cases found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 {% endblock %}

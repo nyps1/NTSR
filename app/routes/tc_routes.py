@@ -108,11 +108,27 @@ def dashboard():
         .count()
     )
 
+    # Fetch top 10 recent cases for TC
+    tc_cases_query = (
+        Request.query
+        .filter(
+            is_not_cancelled_request(),
+            or_(
+                and_(not_(has_safety_risk()), Request.cp_minus1_result == "Passed"),
+                and_(has_safety_risk(), Request.cp2_result == "Passed"),
+            )
+        )
+        .order_by(Request.created_at.desc())
+        .limit(10)
+    )
+    recent_cases = tc_cases_query.all()
+
     return render_template(
         "tc/dashboard.html",
         intake_pending_count=intake_pending_count,
         cp3_count=cp3_count,
         tc_history_count=tc_history_count,
+        recent_cases=recent_cases,
     )
 
 
