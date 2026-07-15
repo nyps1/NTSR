@@ -64,8 +64,8 @@
                         <th>Part No.</th>
                         <th>Part Description</th>
                         <th>Coordinator</th>
+                        <th>Safety Risk</th>
                         <th>CP-1 Result</th>
-                        <th>CP-1 Date</th>
                         <th class="text-end" style="width: 120px;">Action</th>
                     </tr>
                 </thead>
@@ -90,6 +90,14 @@
                         <td>{{ r.coordinator or "—" }}</td>
 
                         <td>
+                            {% if r.safety_risk == "Y" %}
+                                <span class="badge bg-danger">Y</span>
+                            {% else %}
+                                <span class="badge bg-secondary">N</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
                             {% if r.cp_minus1_result == "Passed" %}
                                 <span class="badge bg-primary">
                                     Passed
@@ -107,10 +115,6 @@
                                     Pending
                                 </span>
                             {% endif %}
-                        </td>
-
-                        <td>
-                            {{ r.cp_minus1_date or "—" }}
                         </td>
 
                         <td class="text-end">
