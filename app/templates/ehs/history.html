@@ -100,16 +100,13 @@
                         <th>CP1</th>
                         <th>CP2</th>
                         <th>CP3</th>
-                        <th>Created At</th>
+                        <th class="text-end" style="width: 110px;">Action</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     {% for r in rows %}
-                    <tr
-                        data-href="{{ url_for('ehs.review_detail', request_id=r.id, step='view', view=1) }}"
-                        onclick="window.location.href = this.dataset.href;"
-                    >
+                    <tr>
                         <td>
                             <strong>{{ r.ntsr_no or '-' }}</strong>
                         </td>
@@ -178,7 +175,9 @@
                             {% endif %}
                         </td>
 
-                        <td>{{ r.created_at or '-' }}</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('ehs.review_detail', request_id=r.id, step='view', view=1) }}" class="btn btn-sm btn-outline-primary">View</a>
+                        </td>
                     </tr>
                     {% else %}
                     <tr>

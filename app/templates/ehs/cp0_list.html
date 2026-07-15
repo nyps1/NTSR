@@ -71,9 +71,7 @@
                         <th>Part Description</th>
                         <th>Coordinator</th>
                         <th>PR Issuer Dept</th>
-                        <th>Safety Risk</th>
-                        <th>CP-1 Result</th>
-                        <th>Created At</th>
+                        <th>CP1 Reviewer</th>
                         <th class="text-end" style="width: 110px;">Action</th>
                     </tr>
                 </thead>
@@ -99,27 +97,7 @@
 
                         <td>{{ r.pr_issuer_dept or '-' }}</td>
 
-                        <td>
-                            {% if r.safety_risk == "Y" %}
-                                <span class="badge bg-danger">Y</span>
-                            {% else %}
-                                <span class="badge bg-secondary">N</span>
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            {% if r.cp_minus1_result == "Passed" %}
-                                <span class="badge bg-success">Passed</span>
-                            {% elif r.cp_minus1_result == "Requires action" %}
-                                <span class="badge bg-danger">Requires action</span>
-                            {% elif r.cp_minus1_result == "Cancel" %}
-                                <span class="badge bg-dark">Cancel</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Pending</span>
-                            {% endif %}
-                        </td>
-
-                        <td>{{ r.created_at or '-' }}</td>
+                        <td>{{ r.cp1_reviewer or '-' }}</td>
 
                         <td class="text-end">
                             <a

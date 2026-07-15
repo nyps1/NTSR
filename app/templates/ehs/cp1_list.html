@@ -70,9 +70,9 @@
                         <th>Part No</th>
                         <th>Part Description</th>
                         <th>Coordinator</th>
-                        <th>Safety Risk</th>
+                        <th>PR Issuer Dept</th>
                         <th>CP1 Result</th>
-                        <th>Created At</th>
+                        <th>CP2 Reviewer</th>
                         <th class="text-end" style="width: 110px;">Action</th>
                     </tr>
                 </thead>
@@ -96,13 +96,7 @@
 
                         <td>{{ r.coordinator or '-' }}</td>
 
-                        <td>
-                            {% if r.safety_risk == "Y" %}
-                                <span class="badge bg-danger">Y</span>
-                            {% else %}
-                                <span class="badge bg-secondary">N</span>
-                            {% endif %}
-                        </td>
+                        <td>{{ r.pr_issuer_dept or '-' }}</td>
 
                         <td>
                             {% if r.cp1_result == "Passed" %}
@@ -116,7 +110,7 @@
                             {% endif %}
                         </td>
 
-                        <td>{{ r.created_at or '-' }}</td>
+                        <td>{{ r.cp2_reviewer or '-' }}</td>
 
                         <td class="text-end">
                             <a
