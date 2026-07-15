@@ -73,9 +73,8 @@
                         <th>Part No</th>
                         <th>Part Description</th>
                         <th>Coordinator</th>
-                        <th>Safety Risk</th>
-                        <th>CP-1 Result</th>
-                        <th>CP-1 Date</th>
+                        <th>PR Issuer</th>
+                        <th>PR Issuer Dept</th>
                         <th class="text-end" style="width: 110px;">Action</th>
                     </tr>
                 </thead>
@@ -111,23 +110,8 @@
                             {{ r.coordinator or '-' }}
                         </td>
 
-                        <td>
-                            <span class="badge bg-secondary">N</span>
-                        </td>
-
-                        <td>
-                            {% if r.cp_minus1_result == "Passed" %}
-                                <span class="badge bg-success">Passed</span>
-                            {% elif r.cp_minus1_result == "Requires action" %}
-                                <span class="badge bg-danger">Requires action</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Pending</span>
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            {{ r.cp_minus1_date or '-' }}
-                        </td>
+                        <td>{{ r.pr_issuer or '-' }}</td>
+                        <td>{{ r.pr_issuer_dept or '-' }}</td>
 
                         <td class="text-end">
                             <a

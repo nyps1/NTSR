@@ -74,8 +74,6 @@
                         <th>Part Description</th>
                         <th>Coordinator</th>
                         <th>Safety Risk</th>
-                        <th>CP2 Result</th>
-                        <th>CP2 Date</th>
                         <th>CP3 Result</th>
                         <th class="text-end" style="width: 110px;">Action</th>
                     </tr>
@@ -120,21 +118,7 @@
                             {% endif %}
                         </td>
 
-                        <td>
-                            {% if r.cp2_result == "Passed" %}
-                                <span class="badge bg-success">Passed</span>
-                            {% elif r.cp2_result == "Requires action" %}
-                                <span class="badge bg-danger">Requires action</span>
-                            {% elif r.cp2_result == "Cancel" %}
-                                <span class="badge bg-dark">Cancel</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Pending</span>
-                            {% endif %}
-                        </td>
 
-                        <td>
-                            {{ r.cp2_date or '-' }}
-                        </td>
 
                         <td>
                             {% if r.cp3_result == "Passed" %}
