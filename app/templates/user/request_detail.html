@@ -40,6 +40,7 @@
 {% endmacro %}
 
 
+{% set is_fast_track = (r.calculate_safety_risk() == 'N') or (r.safety_risk == 'N') %}
 <div class="page-header">
     <h1 class="h3 mb-1">Request Detail</h1>
     <p class="text-muted mb-0">
@@ -78,6 +79,7 @@
 
             
 
+            {% if not is_fast_track %}
             <!-- CP1 -->
             <div class="col-md-6 col-lg">
                 <div class="border rounded p-3 h-100">
@@ -111,6 +113,30 @@
                     </div>
                 </div>
             </div>
+            {% else %}
+            <!-- Intake -->
+            <div class="col-md-6 col-lg">
+                <div class="border rounded p-3 h-100 border-warning">
+                    <div class="detail-label mb-2 text-warning">Intake</div>
+
+                    {% if r.intake_result == "Y" %}
+                        <span class="badge bg-success">Y (Accepted)</span>
+                    {% elif r.intake_result == "N" %}
+                        <span class="badge bg-danger">N (Rejected)</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Pending</span>
+                    {% endif %}
+
+                    <div class="mt-2 small text-muted">
+                        Reviewer: {% if r.intake_reviewer %}{{ r.intake_reviewer.full_name }}{% else %}-{% endif %}
+                    </div>
+
+                    <div class="small text-muted">
+                        Date: {{ r.intake_date or '-' }}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
 
             <!-- CP3 -->
             <div class="col-md-6 col-lg">
@@ -399,6 +425,7 @@
                 <div class="detail-value">{{ r.cp_minus1_notes or '-' }}</div>
             </div>
 
+            {% if not is_fast_track %}
             <div class="col-md-12">
                 <div class="detail-label">CP0 Notes</div>
                 <div class="detail-value">{{ r.cp0_notes or '-' }}</div>
@@ -413,6 +440,12 @@
                 <div class="detail-label">CP2 Notes</div>
                 <div class="detail-value">{{ r.cp2_notes or '-' }}</div>
             </div>
+            {% else %}
+            <div class="col-md-12">
+                <div class="detail-label text-warning">Intake Notes</div>
+                <div class="detail-value">{{ r.intake_notes or '-' }}</div>
+            </div>
+            {% endif %}
 
             <div class="col-md-12">
                 <div class="detail-label">CP3 Notes</div>
