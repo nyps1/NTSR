@@ -102,6 +102,17 @@ class CP3ReviewForm(FlaskForm):
         validators=[Optional()]
     )
 
+    tc_accepted = SelectField(
+        "TC Fast-Track Decision",
+        choices=[
+            (" -- ", " -- "),
+            ("Y", "Accept (Y)"),
+            ("N", "Reject (N)"),
+        ],
+        validators=[Optional()],
+        default=" -- "
+    )
+
     submit = SubmitField("Submit CP3")
 
 

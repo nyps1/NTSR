@@ -33,12 +33,16 @@ ALLOWED_CP_RESULTS = {
 }
 
 
-from app.utils.helpers import (
-    apply_ntsr_search,
+from sqlalchemy import or_, and_, not_
+from app.core.filters import (
     has_safety_risk,
     is_not_cancelled_request,
+    is_empty_result,
+    is_not_empty_result,
+)
+from app.utils.helpers import (
     cp3_has_any_result,
-    is_empty_field,
+    apply_ntsr_search,
 )
 
 def get_cp3_result_from_form():
@@ -60,13 +64,26 @@ def get_cp3_result_from_form():
 @login_required
 @role_required("tc")
 def dashboard():
+    acceptance_pending_count = (
+        Request.query
+        .filter(
+            not_(has_safety_risk()),
+            is_not_cancelled_request(),
+            Request.cp_minus1_result == "Passed",
+            Request.tc_accepted.in_([" -- ", None])
+        )
+        .count()
+    )
+
     cp3_count = (
         Request.query
         .filter(
-            has_safety_risk(),
             is_not_cancelled_request(),
-            Request.cp2_result == "Passed",
-            is_empty_field(Request.cp3_result),
+            is_empty_result(Request.cp3_result),
+            or_(
+                and_(has_safety_risk(), Request.cp2_result == "Passed"),
+                and_(not_(has_safety_risk()), Request.tc_accepted == "Y")
+            )
         )
         .count()
     )
@@ -74,15 +91,16 @@ def dashboard():
     cp3_history_count = (
         Request.query
         .filter(
-            has_safety_risk(),
             is_not_cancelled_request(),
             cp3_has_any_result(),
+            or_(has_safety_risk(), Request.tc_accepted == "Y")
         )
         .count()
     )
 
     return render_template(
         "tc/dashboard.html",
+        acceptance_pending_count=acceptance_pending_count,
         cp3_count=cp3_count,
         cp3_history_count=cp3_history_count,
     )
@@ -102,13 +120,12 @@ def cp3_list():
     3. CP2 Result = Passed
     4. CP3 Result is empty
     """
-    query = (
-        Request.query
-        .filter(
-            has_safety_risk(),
-            is_not_cancelled_request(),
-            Request.cp2_result == "Passed",
-            is_empty_field(Request.cp3_result),
+    query = Request.query.filter(
+        is_not_cancelled_request(),
+        is_empty_result(Request.cp3_result),
+        or_(
+            and_(has_safety_risk(), Request.cp2_result == "Passed"),
+            and_(not_(has_safety_risk()), Request.tc_accepted == "Y")
         )
     )
 
@@ -150,11 +167,15 @@ def review_cp3(request_id):
         else:
             row.cp3_date = None
 
-        # 新欄位：cp3_notes
+        # 更新cp3_notes
         if hasattr(form, "cp3_notes"):
             row.cp3_notes = form.cp3_notes.data
         else:
             row.cp3_notes = request.form.get("cp3_notes")
+
+        # 更新 tc_accepted
+        if hasattr(form, "tc_accepted"):
+            row.tc_accepted = form.tc_accepted.data
 
         # 有 CP3 result 但沒有日期，自動補今天
         if row.cp3_result != EMPTY_RESULT and not row.cp3_date:
@@ -243,6 +264,29 @@ def cp3_history():
 
     return render_template(
         "tc/history.html",
+        rows=rows,
+        q=q
+    )
+
+# =========================
+# TC Acceptance Pending List
+# =========================
+@tc_bp.route("/acceptance/pending")
+@login_required
+@role_required("tc")
+def acceptance_pending_list():
+    query = Request.query.filter(
+        not_(has_safety_risk()),
+        is_not_cancelled_request(),
+        Request.cp_minus1_result == "Passed",
+        Request.tc_accepted.in_([" -- ", None])
+    )
+
+    query, q = apply_ntsr_search(query)
+    rows = query.order_by(Request.created_at.asc()).all()
+
+    return render_template(
+        "tc/acceptance_pending_list.html",
         rows=rows,
         q=q
     )

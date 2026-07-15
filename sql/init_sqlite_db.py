@@ -207,9 +207,22 @@ def create_tables(conn):
     );
     """)
 
-    # =========================
-    # 5.5 Dynamic Form Fields
-    # =========================
+    # ========================================================
+    # 5. Create Upload Buffer Table
+    # ========================================================
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS upload_buffer (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ntsr_no TEXT,
+        raw_data TEXT NOT NULL,
+        error_message TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    """)
+
+    # ========================================================
+    # 6. Insert Default Data (Users & Custom Fields)
+    # ========================================================
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS dynamic_form_fields (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -423,6 +436,12 @@ def create_tables(conn):
 
         cp3_date TEXT,
         cp3_notes TEXT,
+
+        -- =====================
+        -- TC Fast-Track
+        -- =====================
+        tc_accepted TEXT NOT NULL DEFAULT ' -- '
+            CHECK (tc_accepted IN (' -- ', 'Y', 'N', 'NA')),
 
         -- =====================
         -- System

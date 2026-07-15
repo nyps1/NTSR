@@ -1134,3 +1134,77 @@ def import_excel():
         flash(f"Import failed: {str(e)}", "danger")
 
     return redirect(url_for("ehs.history"))
+
+# =========================
+# Upload Buffer
+# =========================
+from app.models.upload_buffer import UploadBuffer
+from app.utils.import_excel import build_column_map, get_by_key, clean, apply_row_to_request
+from sqlalchemy.exc import IntegrityError
+import json
+
+@ehs_bp.route("/upload_buffer")
+@login_required
+@role_required("ehs")
+def upload_buffer_list():
+    buffers = UploadBuffer.query.order_by(UploadBuffer.created_at.desc()).all()
+    return render_template("ehs/upload_buffer.html", buffers=buffers)
+
+@ehs_bp.route("/upload_buffer/<int:buffer_id>/edit", methods=["GET", "POST"])
+@login_required
+@role_required("ehs")
+def upload_buffer_edit(buffer_id):
+    buf = UploadBuffer.query.get_or_404(buffer_id)
+    raw_dict = json.loads(buf.raw_data)
+    
+    if request.method == "POST":
+        # Update raw_dict with form data
+        for key in raw_dict.keys():
+            if key in request.form:
+                raw_dict[key] = request.form.get(key)
+                
+        # Try to save to request
+        try:
+            col_map = build_column_map(raw_dict.keys())
+                            
+            ntsr_no = clean(get_by_key(raw_dict, col_map, "ntsr_no"))
+            if not ntsr_no:
+                raise ValueError("NTSR No. is blank")
+                
+            req = Request.query.filter_by(ntsr_no=ntsr_no).first()
+            default_user = User.query.filter_by(username="user").first() or User.query.first()
+
+            if not req:
+                req = Request()
+                
+            apply_row_to_request(req, raw_dict, col_map, default_user)
+            
+            if not req.id:
+                db.session.add(req)
+                
+            db.session.commit()
+            
+            # If success, delete buffer
+            db.session.delete(buf)
+            db.session.commit()
+            flash(f"NTSR {ntsr_no} imported successfully!", "success")
+            return redirect(url_for('ehs.upload_buffer_list'))
+            
+        except Exception as e:
+            db.session.rollback()
+            buf.raw_data = json.dumps(raw_dict, default=str)
+            buf.error_message = str(e)
+            db.session.commit()
+            flash(f"Import failed: {str(e)}", "danger")
+            
+    return render_template("ehs/upload_buffer_edit.html", buf=buf, raw_dict=raw_dict)
+
+@ehs_bp.route("/upload_buffer/<int:buffer_id>/delete", methods=["POST"])
+@login_required
+@role_required("ehs")
+def upload_buffer_delete(buffer_id):
+    buf = UploadBuffer.query.get_or_404(buffer_id)
+    db.session.delete(buf)
+    db.session.commit()
+    flash("Buffer record deleted.", "info")
+    return redirect(url_for('ehs.upload_buffer_list'))

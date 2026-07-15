@@ -104,6 +104,8 @@ class Request(db.Model):
             OR cp3_result IS NULL
         """),
 
+        CheckConstraint("tc_accepted IN (' -- ', 'Y', 'N', 'NA')"),
+
         {"sqlite_autoincrement": True},
     )
 
@@ -412,6 +414,12 @@ class Request(db.Model):
     cp3_notes = db.Column(
         db.Text,
         nullable=True
+    )
+
+    tc_accepted = db.Column(
+        db.String(20),
+        nullable=False,
+        default=" -- "
     )
 
     # =====================

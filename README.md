@@ -47,9 +47,14 @@ NTSR 申請單採用狀態機 (State Machine) 概念推進，流程架構如下�
    - **CP-1：** 由指定 EHS 主管（如 Vivan）進行初步審查，並指派後續 CP1 的負責人。此階段為流程的核心閘口 (Gateway)。
    - **CP1 & CP2：** 被指派的 EHS 人員於 Dashboard 接收通知並進行檢驗。CP2 為非強制性流程，若為空白，系統邏輯亦允許直接推進。
    - **CP3：** 案件閉環 (Closure) 審查，負責最終狀態的確認。
-3. **例外處理與覆寫 (Offline Workflow Support)：**
-   - 支援完整的 Excel 離線作業。EHS 可匯出所有 Request 紀錄至 `.xlsx`，於本機進行批次修改後，再利用匯入功能同步回系統。
-   - 匯入引擎具備防呆與格式校正機制，自動攔截資料庫層級的 `NOT NULL` 與 `CHECK` Constraint 錯誤。
+3. **離線處理與批次寫入 (Offline Workflow Support)**：
+   - 提供 EHS 批次匯出所有 Request 到 `.xlsx`，於本機編輯後，透過匯入功能批次更新。
+   - 匯入時若遇到格式錯誤或必填欄位缺失，系統會攔截例外並導入 **Upload Buffer (暫存修正區)**。EHS 可以直接在系統網頁上逐筆修正錯誤的原始資料 (JSON 格式) 並重新嘗試匯入，實現防錯與資料修復的閉環。
+
+4. **安全風險捷徑 (TC Fast-Track Workflow)**：
+   - 當案件的 `Safety Risk` 被判定為 `N`，且通過 CP-1 初審後，案件將自動繞過 EHS 的 CP0/1/2 流程。
+   - 案件會直接進入 TC 的「待決定收件 (Acceptance Pending)」列表。
+   - 若 TC 決定收件 (Accept)，該案件將直接進入 TC 的 CP3 審核隊列，從而大幅加速低風險案件的審批效率。
 
 ## 四、 權限管理與系統後台 (Role & Access Control)
 

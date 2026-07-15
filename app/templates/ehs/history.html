@@ -76,8 +76,12 @@
                             onclick="document.getElementById('excelFile').click();">
                         Upload Excel
                     </button>
-
                 </form>
+
+                <a href="{{ url_for('ehs.upload_buffer_list') }}"
+                   class="btn btn-warning btn-sm">
+                    <i class="bi bi-inbox me-1"></i>Upload Buffer
+                </a>
             </div>
         </div>
 

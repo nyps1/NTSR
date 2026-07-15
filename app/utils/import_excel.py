@@ -12,8 +12,9 @@ from sqlalchemy import func, text
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models import Request, User
+from app.models import Request, User, UploadBuffer
 from app.models.custom_field_definition import CustomFieldDefinition
+import json
 
 # =========================
 # Default Settings
@@ -743,6 +744,22 @@ def import_excel_file(
                 db.session.rollback()
                 failed += 1
 
+                # Save to UploadBuffer (Skip if dry_run)
+                if not dry_run:
+                    try:
+                        error_msg = get_exception_message(e)
+                        raw_json = json.dumps(row.to_dict(), default=str)
+                        buf = UploadBuffer(
+                            ntsr_no=ntsr_no or "UNKNOWN",
+                            raw_data=raw_json,
+                            error_message=error_msg
+                        )
+                        db.session.add(buf)
+                        db.session.commit()
+                    except Exception as buffer_err:
+                        logger.error(f"Failed to save to UploadBuffer: {buffer_err}")
+                        db.session.rollback()
+
                 duration = round(
                     perf_counter() - row_start_timer,
                     4,
@@ -793,6 +810,22 @@ def import_excel_file(
             except Exception as e:
                 db.session.rollback()
                 failed += 1
+
+                # Save to UploadBuffer (Skip if dry_run)
+                if not dry_run:
+                    try:
+                        error_msg = get_exception_message(e)
+                        raw_json = json.dumps(row.to_dict(), default=str)
+                        buf = UploadBuffer(
+                            ntsr_no=ntsr_no or "UNKNOWN",
+                            raw_data=raw_json,
+                            error_message=error_msg
+                        )
+                        db.session.add(buf)
+                        db.session.commit()
+                    except Exception as buffer_err:
+                        logger.error(f"Failed to save to UploadBuffer: {buffer_err}")
+                        db.session.rollback()
 
                 duration = round(
                     perf_counter() - row_start_timer,
