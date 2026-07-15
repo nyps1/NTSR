@@ -125,7 +125,7 @@
                             {% if r.intake_result in [' -- ', None, ''] %}
                                 {% set stage = 'Intake Pending' %}
                                 {% set action_url = url_for('tc.review_intake', request_id=r.id) %}
-                                {% set badge_class = 'bg-warning text-dark' %}
+                                {% set badge_class = 'bg-primary' %}
                             {% elif r.intake_result == 'N' %}
                                 {% set stage = 'Intake Rejected (History)' %}
                                 {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
@@ -134,7 +134,7 @@
                                 {% if r.cp3_result in [' -- ', None, ''] %}
                                     {% set stage = 'CP3 Pending' %}
                                     {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
-                                    {% set badge_class = 'bg-warning text-dark' %}
+                                    {% set badge_class = 'bg-primary' %}
                                 {% else %}
                                     {% set stage = 'Completed (History)' %}
                                     {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
@@ -145,7 +145,7 @@
                             {% if r.cp3_result in [' -- ', None, ''] %}
                                 {% set stage = 'CP3 Pending' %}
                                 {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
-                                {% set badge_class = 'bg-warning text-dark' %}
+                                {% set badge_class = 'bg-primary' %}
                             {% else %}
                                 {% set stage = 'Completed (History)' %}
                                 {% set action_url = url_for('tc.review_cp3', request_id=r.id) %}
