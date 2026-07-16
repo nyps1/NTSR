@@ -64,6 +64,15 @@ class DashboardService:
         # Funnel
         cp_minus1_reqs = self._req_repo.get_cp_requests(active_query, "cp_minus1")
         cp0_reqs = self._req_repo.get_cp_requests(risk_query, "cp0")
+
+        for r in cp0_reqs[:10]:
+            print(
+                f"ID={r.id}",
+                f"CP-1={repr(r.cp_minus1_result)}",
+                f"CP0={repr(r.cp0_result)}",
+                f"CP1={repr(r.cp1_result)}"
+            )
+        
         cp1_reqs = self._req_repo.get_cp_requests(risk_query, "cp1")
         cp2_reqs = self._req_repo.get_cp_requests(risk_query, "cp2")
         cp3_reqs = self._req_repo.get_cp_requests(risk_query, "cp3")

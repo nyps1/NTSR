@@ -70,7 +70,7 @@ def has_safety_risk():
 def is_empty_result(column):
     return or_(
         column.is_(None),
-        column == "",
+        column == "--",
         column == EMPTY_RESULT,
     )
 

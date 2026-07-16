@@ -68,10 +68,8 @@ class RequestRepository:
         return passed, total, rate
 
     def get_cp_requests(self, query, stage: str):
-        if stage == "cp_minus1":
+        if stage == "cp0":
             return query.filter(is_empty_result(Request.cp_minus1_result)).order_by(Request.created_at.desc()).all()
-        elif stage == "cp0":
-            return query.filter(Request.cp_minus1_result == "Passed", is_empty_result(Request.cp0_result)).order_by(Request.created_at.desc()).all()
         elif stage == "cp1":
             return query.filter(Request.cp0_result == "Passed", is_empty_result(Request.cp1_result)).order_by(Request.created_at.desc()).all()
         elif stage == "cp2":
