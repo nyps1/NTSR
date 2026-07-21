@@ -108,7 +108,7 @@ def dashboard():
         .count()
     )
 
-    # Fetch top 10 managed cases for TC
+    # Fetch all managed cases for TC
     tc_cases_query = (
         Request.query
         .filter(
@@ -131,7 +131,6 @@ def dashboard():
             )
         )
         .order_by(Request.created_at.desc())
-        .limit(10)
     )
     recent_cases = tc_cases_query.all()
 
