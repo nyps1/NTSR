@@ -6,20 +6,43 @@
 
 {% macro render_dynamic_detail_section(section_name) %}
 {% for f in dynamic_fields if f.section == section_name %}
-<div class="row border-bottom py-2">
-    <div class="col-md-4 text-muted">{{ f.label }}</div>
-    <div class="col-md-8">
-        {% set val = r.dynamic_data.get(f.field_key) if r and r.dynamic_data else None %}
-        {% if val %}
-            {% if val is iterable and val is not string %}
-                {{ val | join(', ') }}
-            {% else %}
-                {{ val }}
-            {% endif %}
-        {% else %}
-            --
-        {% endif %}
-    </div>
+<div class="col-md-4">
+    <label class="form-label">{{ f.label }}{% if f.is_required %}<span class="text-danger">*</span>{% endif %}</label>
+    {% set val = r.dynamic_data.get(f.field_key) if r and r.dynamic_data else None %}
+
+    {% if f.field_type == 'text' %}
+        <input type="text" class="form-control" name="dynamic_{{ f.field_key }}" value="{{ val or '' }}" {% if f.is_required %}required{% endif %}>
+    {% elif f.field_type == 'textarea' %}
+        <textarea class="form-control" name="dynamic_{{ f.field_key }}" rows="3" {% if f.is_required %}required{% endif %}>{{ val or '' }}</textarea>
+    {% elif f.field_type == 'select' %}
+        <select class="form-select" name="dynamic_{{ f.field_key }}" {% if f.is_required %}required{% endif %}>
+            <option value="">-- Select --</option>
+            {% for opt in f.options %}
+                <option value="{{ opt }}" {% if val == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+        </select>
+    {% elif f.field_type == 'radio' %}
+        <div>
+            {% for opt in f.options %}
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="dynamic_{{ f.field_key }}" id="radio_{{ f.field_key }}_{{ loop.index }}" value="{{ opt }}" {% if val == opt %}checked{% endif %}>
+                    <label class="form-check-label" for="radio_{{ f.field_key }}_{{ loop.index }}">{{ opt }}</label>
+                </div>
+            {% endfor %}
+        </div>
+    {% elif f.field_type == 'checkbox' %}
+        <div>
+            {% for opt in f.options %}
+                {% set is_checked = (val and opt in val) if (val is iterable and val is not string) else (val == opt) %}
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="dynamic_{{ f.field_key }}" id="chk_{{ f.field_key }}_{{ loop.index }}" value="{{ opt }}" {% if is_checked %}checked{% endif %}>
+                    <label class="form-check-label" for="chk_{{ f.field_key }}_{{ loop.index }}">{{ opt }}</label>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <input type="text" class="form-control" name="dynamic_{{ f.field_key }}" value="{{ val or '' }}">
+    {% endif %}
 </div>
 {% endfor %}
 {% endmacro %}
@@ -109,8 +132,8 @@
                     {{ form.ntsr_register_date(class="form-control") }}
                 </div>
 
+                {{ render_dynamic_detail_section('Basic Information') }}
             </div>
-            {{ render_dynamic_detail_section('Basic Information') }}
         </div>
     </div>
 
@@ -186,8 +209,8 @@
                     </div>
                 </div>
 
+                {{ render_dynamic_detail_section('Risk Type') }}
             </div>
-            {{ render_dynamic_detail_section('Risk Type') }}
         </div>
     </div>
 
@@ -243,8 +266,8 @@
                     {{ form.tool_user(class="form-control") }}
                 </div>
 
+                {{ render_dynamic_detail_section('Safety Information') }}
             </div>
-            {{ render_dynamic_detail_section('Safety Information') }}
         </div>
     </div>
 
@@ -275,8 +298,8 @@
                     {{ form.planned_entry_date(class="form-control") }}
                 </div>
 
+                {{ render_dynamic_detail_section('Planned Date') }}
             </div>
-            {{ render_dynamic_detail_section('Planned Date') }}
         </div>
     </div>
 

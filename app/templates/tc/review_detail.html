@@ -6,9 +6,9 @@
 
 {% macro render_dynamic_detail_section(section_name) %}
 {% for f in dynamic_fields if f.section == section_name %}
-<div class="row border-bottom py-2">
-    <div class="col-md-4 text-muted">{{ f.label }}</div>
-    <div class="col-md-8">
+<div class="col-md-4">
+    <div class="detail-label">{{ f.label }}</div>
+    <div class="detail-value">
         {% set val = r.dynamic_data.get(f.field_key) if r and r.dynamic_data else None %}
         {% if val %}
             {% if val is iterable and val is not string %}
@@ -17,7 +17,7 @@
                 {{ val }}
             {% endif %}
         {% else %}
-            --
+            -
         {% endif %}
     </div>
 </div>
@@ -137,6 +137,7 @@
                 <div class="detail-value">{{ r.ntsr_register_date or '-' }}</div>
             </div>
 
+            {{ render_dynamic_detail_section('Basic Information') }}
         </div>
     </div>
 </div>
@@ -209,6 +210,7 @@
                 </div>
             </div>
 
+            {{ render_dynamic_detail_section('Risk Type') }}
         </div>
     </div>
 </div>
@@ -260,6 +262,7 @@
                 <div class="detail-value">{{ r.tool_user or '-' }}</div>
             </div>
 
+            {{ render_dynamic_detail_section('Safety Information') }}
         </div>
     </div>
 </div>
@@ -291,6 +294,7 @@
                 <div class="detail-value">{{ r.planned_entry_date or '-' }}</div>
             </div>
 
+            {{ render_dynamic_detail_section('Planned Date') }}
         </div>
     </div>
 </div>

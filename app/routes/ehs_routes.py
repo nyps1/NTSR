@@ -808,6 +808,24 @@ def review_detail(request_id):
             r.planned_entry_date = form.planned_entry_date.data
 
             # =========================
+            # Save Dynamic Custom Fields
+            # =========================
+            service = DynamicFormService()
+            active_dyn_fields = service.get_active_fields()
+            dynamic_data = dict(r.dynamic_data) if r.dynamic_data else {}
+
+            for cf in active_dyn_fields:
+                if cf["field_type"] == "checkbox":
+                    val = request.form.getlist(f"dynamic_{cf['field_key']}")
+                else:
+                    val = request.form.get(f"dynamic_{cf['field_key']}", "")
+                dynamic_data[cf["field_key"]] = val
+
+            r.dynamic_data = dynamic_data
+            from sqlalchemy.orm.attributes import flag_modified
+            flag_modified(r, "dynamic_data")
+
+            # =========================
             # Save all CP fields
             # =========================
             for cp_step in ["cp_minus1", "cp0", "cp1", "cp2", "cp3"]:
