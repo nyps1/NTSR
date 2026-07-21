@@ -383,6 +383,7 @@ def import_excel_file(
     sheet_name=DEFAULT_SHEET_NAME,
     update_existing=True,
     dry_run=False,
+    overwrite_all=False,
 ):
     started_at = datetime.now()
     start_timer = perf_counter()
@@ -510,6 +511,13 @@ def import_excel_file(
             default_user.id,
             getattr(default_user, "username", None),
         )
+
+        if overwrite_all and not dry_run:
+            logger.info("overwrite_all is True. Clearing all existing requests and upload buffers...")
+            UploadBuffer.query.delete()
+            Request.query.delete()
+            db.session.commit()
+            logger.info("Existing records cleared.")
 
         success = 0
         skipped = 0

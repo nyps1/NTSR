@@ -1116,7 +1116,8 @@ def import_excel():
         result = import_excel_file(
             excel_file=file,
             sheet_name="EHS History",
-            update_existing=True
+            update_existing=True,
+            overwrite_all=True
         )
 
         flash(
