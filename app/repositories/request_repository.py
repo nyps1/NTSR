@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import func
+from sqlalchemy import func, or_, and_
 from app.extensions import db
 from app.models.request import Request
 from app.core.filters import has_safety_risk, is_not_cancelled_request, is_empty_result, is_not_empty_result, is_not_cancelled_until_cp2, apply_ntsr_search, apply_ehs_list_search
@@ -68,10 +68,15 @@ class RequestRepository:
         return passed, total, rate
 
     def get_cp_requests(self, query, stage: str):
-        if stage == "cp0":
+        if stage == "cp_minus1":
             return query.filter(is_empty_result(Request.cp_minus1_result)).order_by(Request.created_at.desc()).all()
+        elif stage == "cp0":
+            return query.filter(Request.cp_minus1_result == "Passed", is_empty_result(Request.cp0_result)).order_by(Request.created_at.desc()).all()
         elif stage == "cp1":
-            return query.filter(Request.cp0_result == "Passed", is_empty_result(Request.cp1_result)).order_by(Request.created_at.desc()).all()
+            return query.filter(
+                or_(Request.cp0_result == "Passed", and_(Request.cp_minus1_result == "Passed", is_empty_result(Request.cp0_result))), 
+                is_empty_result(Request.cp1_result)
+            ).order_by(Request.created_at.desc()).all()
         elif stage == "cp2":
             return query.filter(Request.cp1_result == "Passed", is_empty_result(Request.cp2_result)).order_by(Request.created_at.desc()).all()
         elif stage == "cp3":
