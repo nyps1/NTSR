@@ -936,6 +936,7 @@ def history_export():
         "Safety Risk",
 
         "Safety Certified",
+        "SRA",
         "Safety Certification",
         "Function Description",
 
