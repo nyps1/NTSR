@@ -108,14 +108,26 @@ def dashboard():
         .count()
     )
 
-    # Fetch top 10 recent cases for TC
+    # Fetch top 10 managed cases for TC
     tc_cases_query = (
         Request.query
         .filter(
             is_not_cancelled_request(),
             or_(
-                and_(not_(has_safety_risk()), Request.cp_minus1_result == "Passed"),
-                and_(has_safety_risk(), Request.cp2_result == "Passed"),
+                # safety = Y, cp-1,1,2有資料, cp3=passed
+                and_(
+                    has_safety_risk(),
+                    is_not_empty_result(Request.cp_minus1_result),
+                    is_not_empty_result(Request.cp1_result),
+                    is_not_empty_result(Request.cp2_result),
+                    Request.cp3_result == "Passed"
+                ),
+                # safety = N, cp-1=passed, intake = accept
+                and_(
+                    not_(has_safety_risk()),
+                    Request.cp_minus1_result == "Passed",
+                    Request.intake_result == "Y"
+                )
             )
         )
         .order_by(Request.created_at.desc())
