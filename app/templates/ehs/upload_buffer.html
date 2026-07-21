@@ -34,7 +34,7 @@
                                 <tr>
                                     <td>{{ buf.id }}</td>
                                     <td><strong>{{ buf.ntsr_no }}</strong></td>
-                                    <td class="text-danger">{{ buf.error_message }}</td>
+                                    <td class="text-danger">{{ buf.short_error_message }}</td>
                                     <td>{{ buf.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
                                     <td class="text-end">
                                         <a href="{{ url_for('ehs.upload_buffer_edit', buffer_id=buf.id) }}" class="btn btn-sm btn-primary">

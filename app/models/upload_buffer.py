@@ -9,3 +9,13 @@ class UploadBuffer(db.Model):
     raw_data = db.Column(db.Text, nullable=False) # JSON string
     error_message = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    @property
+    def short_error_message(self):
+        if not self.error_message:
+            return ""
+        parts = self.error_message.split("|")
+        if len(parts) > 2:
+            return "|".join(parts[:2]).strip()
+        return self.error_message
+
