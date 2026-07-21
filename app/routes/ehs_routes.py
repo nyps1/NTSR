@@ -21,7 +21,7 @@ from openpyxl.styles import Font, PatternFill, Alignment
 
 from app.extensions import db
 from app.forms.review_form import EHSReviewForm
-from app.models import Request
+from app.models import Request, User
 from app.utils.decorators import role_required
 from app.utils.import_excel import import_excel_file
 
