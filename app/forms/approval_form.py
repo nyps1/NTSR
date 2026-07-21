@@ -1,6 +1,7 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, SelectField, TextAreaField, SubmitField, DateField
 from wtforms.validators import DataRequired, Optional, Length
+from app.forms.review_form import EHSReviewForm
 
 # Common Choices
 # DB allowed values:
@@ -139,3 +140,36 @@ class IntakeReviewForm(FlaskForm):
     )
 
     submit = SubmitField("Submit Intake")
+
+
+# =========================
+# TC Review Form (Unified for TC Intake & CP3)
+# =========================
+class TCReviewForm(EHSReviewForm):
+    intake_result = SelectField(
+        "Intake Result",
+        choices=[
+            (" -- ", " -- "),
+            ("Y", "Accept (Y)"),
+            ("N", "Reject (N)"),
+        ],
+        validators=[Optional()],
+        default=" -- "
+    )
+
+    intake_date = DateField(
+        "Intake Date",
+        format="%Y-%m-%d",
+        validators=[Optional()]
+    )
+
+    intake_reviewer = StringField(
+        "Intake Reviewer",
+        validators=[Optional()]
+    )
+
+    intake_notes = TextAreaField(
+        "Intake Notes",
+        validators=[Optional()]
+    )
+

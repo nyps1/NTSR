@@ -14,7 +14,7 @@ from flask_login import login_required, current_user
 from sqlalchemy import or_, and_, not_
 
 from app.extensions import db
-from app.forms import CP3ReviewForm, IntakeReviewForm
+from app.forms import CP3ReviewForm, IntakeReviewForm, TCReviewForm
 from app.models import Request
 from app.utils.decorators import role_required
 
@@ -37,6 +37,60 @@ ALLOWED_INTAKE_RESULTS = {
     "Y",
     "N",
 }
+
+
+def save_common_request_fields(r, form):
+    r.pgp_type = form.pgp_type.data
+    r.product_project = form.product_project.data
+    r.module = form.module.data
+    r.part_no = form.part_no.data
+    r.part_description = form.part_description.data
+    r.coordinator = form.coordinator.data
+    r.pr_issuer = form.pr_issuer.data
+    r.pr_issuer_dept = form.pr_issuer_dept.data
+    r.ntsr_register_date = form.ntsr_register_date.data
+
+    r.electrical = form.electrical.data
+    r.ionizing_radiation = form.ionizing_radiation.data
+    r.laser = form.laser.data
+    r.lifting = form.lifting.data
+    r.chemical_gas = form.chemical_gas.data
+    r.thermal = form.thermal.data
+    r.ergonomics = form.ergonomics.data
+    r.mechanical = form.mechanical.data
+    r.work_high_tool = form.work_high_tool.data
+    r.calculate_safety_risk()
+
+    r.safety_certified = form.safety_certified.data
+    r.sra = form.sra.data
+    r.safety_certification = form.safety_certification.data
+    r.function_description = form.function_description.data
+    r.r_status = form.r_status.data
+    r.work_center = form.work_center.data
+    if hasattr(form, "area_owner"):
+        r.area_owner = form.area_owner.data
+    if hasattr(form, "tool_user"):
+        r.tool_user = form.tool_user.data
+
+    r.pr_status = form.pr_status.data
+    r.planned_pr_date = form.planned_pr_date.data
+    r.planned_entry_date = form.planned_entry_date.data
+
+    # Save Dynamic Custom Fields
+    service = DynamicFormService()
+    active_dyn_fields = service.get_active_fields()
+    dynamic_data = dict(r.dynamic_data) if r.dynamic_data else {}
+
+    for cf in active_dyn_fields:
+        if cf["field_type"] == "checkbox":
+            val = request.form.getlist(f"dynamic_{cf['field_key']}")
+        else:
+            val = request.form.get(f"dynamic_{cf['field_key']}", "")
+        dynamic_data[cf["field_key"]] = val
+
+    r.dynamic_data = dynamic_data
+    from sqlalchemy.orm.attributes import flag_modified
+    flag_modified(r, "dynamic_data")
 
 from app.core.filters import (
     has_safety_risk,
@@ -176,9 +230,11 @@ def intake_pending_list():
 def review_intake(request_id):
     row = Request.query.get_or_404(request_id)
 
-    form = IntakeReviewForm(obj=row)
+    form = TCReviewForm(obj=row)
 
     if form.validate_on_submit():
+        save_common_request_fields(row, form)
+
         intake_result = form.intake_result.data
         if intake_result not in ALLOWED_INTAKE_RESULTS:
             intake_result = EMPTY_RESULT
@@ -266,10 +322,14 @@ def cp3_list():
 def review_cp3(request_id):
     row = Request.query.get_or_404(request_id)
 
-    form = CP3ReviewForm(obj=row)
+    form = TCReviewForm(obj=row)
 
     if form.validate_on_submit():
-        cp3_result = get_cp3_result_from_form()
+        save_common_request_fields(row, form)
+
+        cp3_result = form.cp3_result.data if hasattr(form, "cp3_result") else request.form.get("cp3_result", EMPTY_RESULT)
+        if cp3_result not in ALLOWED_CP_RESULTS:
+            cp3_result = EMPTY_RESULT
 
         row.cp3_reviewer_id = current_user.id
         row.cp3_result = cp3_result

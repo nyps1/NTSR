@@ -65,6 +65,9 @@
 </div>
 
 
+<form method="POST">
+    {{ form.hidden_tag() }}
+
 <!-- ========================= -->
 <!-- REQUEST INFORMATION -->
 <!-- ========================= -->
@@ -77,64 +80,58 @@
         <div class="row g-3">
 
             <div class="col-md-4">
-                <div class="detail-label">NTSR No.</div>
-                <div class="detail-value">{{ r.ntsr_no or '-' }}</div>
+                <label class="form-label">NTSR No.</label>
+                <input type="text" class="form-control" value="{{ r.ntsr_no or '-' }}" readonly>
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Applicant</div>
-                <div class="detail-value">
-                    {% if r.applicant %}
-                        {{ r.applicant.full_name }}
-                    {% else %}
-                        -
-                    {% endif %}
-                </div>
+                <label class="form-label">Applicant</label>
+                <input type="text" class="form-control" value="{% if r.applicant %}{{ r.applicant.full_name }}{% else %}-{% endif %}" readonly>
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">PGP / N-PGP</div>
-                <div class="detail-value">{{ r.pgp_type or '-' }}</div>
+                <label class="form-label">PGP / N-PGP</label>
+                {{ form.pgp_type(class="form-select") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Product / Project</div>
-                <div class="detail-value">{{ r.product_project or '-' }}</div>
+                <label class="form-label">Product / Project</label>
+                {{ form.product_project(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Module</div>
-                <div class="detail-value">{{ r.module or '-' }}</div>
+                <label class="form-label">Module</label>
+                {{ form.module(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Part No. / 12NC</div>
-                <div class="detail-value">{{ r.part_no or '-' }}</div>
+                <label class="form-label">Part No. / 12NC</label>
+                {{ form.part_no(class="form-control") }}
             </div>
 
             <div class="col-md-12">
-                <div class="detail-label">Part Description</div>
-                <div class="detail-value">{{ r.part_description or '-' }}</div>
+                <label class="form-label">Part Description</label>
+                {{ form.part_description(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Coordinator</div>
-                <div class="detail-value">{{ r.coordinator or '-' }}</div>
+                <label class="form-label">Coordinator</label>
+                {{ form.coordinator(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">PR Issuer</div>
-                <div class="detail-value">{{ r.pr_issuer or '-' }}</div>
+                <label class="form-label">PR Issuer</label>
+                {{ form.pr_issuer(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">PR Issuer Dept</div>
-                <div class="detail-value">{{ r.pr_issuer_dept or '-' }}</div>
+                <label class="form-label">PR Issuer Dept</label>
+                {{ form.pr_issuer_dept(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">NTSR Register Date</div>
-                <div class="detail-value">{{ r.ntsr_register_date or '-' }}</div>
+                <label class="form-label">NTSR Register Date</label>
+                {{ form.ntsr_register_date(class="form-control") }}
             </div>
 
             {{ render_dynamic_detail_section('Basic Information') }}
@@ -155,52 +152,52 @@
         <div class="row g-3">
 
             <div class="col-md-3">
-                <div class="detail-label">Electrical</div>
-                <div class="detail-value">{{ r.electrical or '-' }}</div>
+                {{ form.electrical.label(class="form-label") }}
+                {{ form.electrical(class="form-select") }}
             </div>
 
             <div class="col-md-3">
-                <div class="detail-label">Ionizing Radiation</div>
-                <div class="detail-value">{{ r.ionizing_radiation or '-' }}</div>
+                {{ form.ionizing_radiation.label(class="form-label") }}
+                {{ form.ionizing_radiation(class="form-select") }}
             </div>
 
             <div class="col-md-3">
-                <div class="detail-label">Laser</div>
-                <div class="detail-value">{{ r.laser or '-' }}</div>
+                {{ form.laser.label(class="form-label") }}
+                {{ form.laser(class="form-select") }}
             </div>
 
             <div class="col-md-3">
-                <div class="detail-label">Lifting</div>
-                <div class="detail-value">{{ r.lifting or '-' }}</div>
+                {{ form.lifting.label(class="form-label") }}
+                {{ form.lifting(class="form-select") }}
             </div>
 
             <div class="col-md-3">
-                <div class="detail-label">Chemical / Gas</div>
-                <div class="detail-value">{{ r.chemical_gas or '-' }}</div>
+                {{ form.chemical_gas.label(class="form-label") }}
+                {{ form.chemical_gas(class="form-select") }}
             </div>
 
             <div class="col-md-3">
-                <div class="detail-label">Thermal</div>
-                <div class="detail-value">{{ r.thermal or '-' }}</div>
+                {{ form.thermal.label(class="form-label") }}
+                {{ form.thermal(class="form-select") }}
             </div>
 
             <div class="col-md-3">
-                <div class="detail-label">Ergonomics</div>
-                <div class="detail-value">{{ r.ergonomics or '-' }}</div>
+                {{ form.ergonomics.label(class="form-label") }}
+                {{ form.ergonomics(class="form-select") }}
             </div>
 
             <div class="col-md-3">
-                <div class="detail-label">Mechanical</div>
-                <div class="detail-value">{{ r.mechanical or '-' }}</div>
+                {{ form.mechanical.label(class="form-label") }}
+                {{ form.mechanical(class="form-select") }}
             </div>
 
             <div class="col-md-3">
-                <div class="detail-label">Work @ High Tool</div>
-                <div class="detail-value">{{ r.work_high_tool or '-' }}</div>
+                {{ form.work_high_tool.label(class="form-label") }}
+                {{ form.work_high_tool(class="form-select") }}
             </div>
 
             <div class="col-md-3">
-                <div class="detail-label">Calculated Safety Risk</div>
+                <label class="form-label">Calculated Safety Risk</label>
                 <div class="detail-value">
                     {% if r.safety_risk == "Y" %}
                         <span class="badge bg-danger">Y</span>
@@ -228,38 +225,43 @@
         <div class="row g-3">
 
             <div class="col-md-4">
-                <div class="detail-label">Safety Certified</div>
-                <div class="detail-value">{{ r.safety_certified or '-' }}</div>
+                {{ form.safety_certified.label(class="form-label") }}
+                {{ form.safety_certified(class="form-select") }}
+            </div>
+
+            <div class="col-md-4">
+                {{ form.sra.label(class="form-label") }}
+                {{ form.sra(class="form-select") }}
             </div>
 
             <div class="col-md-8">
-                <div class="detail-label">Safety Certification</div>
-                <div class="detail-value">{{ r.safety_certification or '-' }}</div>
+                {{ form.safety_certification.label(class="form-label") }}
+                {{ form.safety_certification(class="form-control", rows=3) }}
             </div>
 
             <div class="col-md-12">
-                <div class="detail-label">Function Description</div>
-                <div class="detail-value">{{ r.function_description or '-' }}</div>
+                {{ form.function_description.label(class="form-label") }}
+                {{ form.function_description(class="form-control", rows=4) }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">R Status</div>
-                <div class="detail-value">{{ r.r_status or '-' }}</div>
+                {{ form.r_status.label(class="form-label") }}
+                {{ form.r_status(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Work Center</div>
-                <div class="detail-value">{{ r.work_center or '-' }}</div>
+                {{ form.work_center.label(class="form-label") }}
+                {{ form.work_center(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Area Owner</div>
-                <div class="detail-value">{{ r.area_owner or '-' }}</div>
+                {{ form.area_owner.label(class="form-label") }}
+                {{ form.area_owner(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Tool User</div>
-                <div class="detail-value">{{ r.tool_user or '-' }}</div>
+                {{ form.tool_user.label(class="form-label") }}
+                {{ form.tool_user(class="form-control") }}
             </div>
 
             {{ render_dynamic_detail_section('Safety Information') }}
@@ -280,18 +282,18 @@
         <div class="row g-3">
 
             <div class="col-md-4">
-                <div class="detail-label">PR Status</div>
-                <div class="detail-value">{{ r.pr_status or '-' }}</div>
+                {{ form.pr_status.label(class="form-label") }}
+                {{ form.pr_status(class="form-select") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Planned PR Date</div>
-                <div class="detail-value">{{ r.planned_pr_date or '-' }}</div>
+                {{ form.planned_pr_date.label(class="form-label") }}
+                {{ form.planned_pr_date(class="form-control") }}
             </div>
 
             <div class="col-md-4">
-                <div class="detail-label">Planned Entry Date</div>
-                <div class="detail-value">{{ r.planned_entry_date or '-' }}</div>
+                {{ form.planned_entry_date.label(class="form-label") }}
+                {{ form.planned_entry_date(class="form-control") }}
             </div>
 
             {{ render_dynamic_detail_section('Planned Date') }}
@@ -493,9 +495,6 @@
     </div>
 
     <div class="card-body">
-        <form method="POST">
-            {{ form.hidden_tag() }}
-
             <div class="row g-3">
 
                 <div class="col-md-4">
@@ -541,7 +540,6 @@
                     Cancel
                 </a>
             </div>
-        </form>
     </div>
 </div>
 
@@ -555,9 +553,6 @@
     </div>
 
     <div class="card-body">
-        <form method="POST">
-            {{ form.hidden_tag() }}
-
             <div class="row g-3">
 
                 <div class="col-md-4">
@@ -603,11 +598,11 @@
                     Cancel
                 </a>
             </div>
-        </form>
     </div>
 </div>
 
 {% endif %}
+</form>
 
 
 <div class="mt-3 mb-4">
