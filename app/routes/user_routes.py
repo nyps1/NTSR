@@ -131,6 +131,8 @@ def dashboard():
 
     if planned_entry_end_date:
         base_query = base_query.filter(Request.planned_entry_date <= planned_entry_end_date)
+    
+    raw_query = base_query
     base_query = base_query.filter(is_not_cancelled_request())
 
     risk_query = base_query.filter(has_safety_risk())
@@ -290,52 +292,16 @@ def dashboard():
     # =========================
     # Funnel
     # =========================
-    cp_minus1_requests = (
-        base_query
-        .filter(is_empty_field(Request.cp_minus1_result))
-        .order_by(Request.created_at.desc())
-        .all()
-    )
+    from app.repositories.request_repository import RequestRepository
+    req_repo = RequestRepository()
+    
+    # Funnel (uses raw query because stage filters handle cancellation logic themselves)
+    cp_minus1_requests = req_repo.get_cp_requests(raw_query, "cp_minus1")
+    cp0_requests = req_repo.get_cp_requests(raw_query.filter(has_safety_risk()), "cp0")
+    cp1_requests = req_repo.get_cp_requests(raw_query.filter(has_safety_risk()), "cp1")
+    cp2_requests = req_repo.get_cp_requests(raw_query.filter(has_safety_risk()), "cp2")
+    cp3_requests = req_repo.get_cp_requests(raw_query.filter(has_safety_risk()), "cp3")
 
-    cp0_requests = (
-        risk_query
-        .filter(
-            Request.cp_minus1_result == "Passed",
-            is_empty_field(Request.cp0_result),
-        )
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    cp1_requests = (
-        risk_query
-        .filter(
-            Request.cp0_result == "Passed",
-            is_empty_field(Request.cp1_result),
-        )
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    cp2_requests = (
-        risk_query
-        .filter(
-            Request.cp1_result == "Passed",
-            is_empty_field(Request.cp2_result),
-        )
-        .order_by(Request.created_at.desc())
-        .all()
-    )
-
-    cp3_requests = (
-        risk_query
-        .filter(
-            Request.cp2_result == "Passed",
-            is_empty_field(Request.cp3_result),
-        )
-        .order_by(Request.created_at.desc())
-        .all()
-    )
 
     cp_minus1_rows = [
         make_funnel_row(r, "CP-1", "Waiting for CP-1 result")

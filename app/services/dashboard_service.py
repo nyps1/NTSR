@@ -14,6 +14,7 @@ class DashboardService:
         base_query = self._req_repo.apply_dashboard_filters(base_query, filter_params)
         
         # all queries for KPI should exclude cancelled
+        raw_query = base_query
         active_query = base_query.filter(is_not_cancelled_request())
         risk_query = active_query.filter(has_safety_risk())
 
@@ -61,12 +62,12 @@ class DashboardService:
                 "current_step": get_current_step(r),
             })
 
-        # Funnel
-        cp_minus1_reqs = self._req_repo.get_cp_requests(active_query, "cp_minus1")
-        cp0_reqs = self._req_repo.get_cp_requests(risk_query, "cp0")
-        cp1_reqs = self._req_repo.get_cp_requests(risk_query, "cp1")
-        cp2_reqs = self._req_repo.get_cp_requests(risk_query, "cp2")
-        cp3_reqs = self._req_repo.get_cp_requests(risk_query, "cp3")
+        # Funnel (uses raw query because stage filters handle cancellation logic themselves)
+        cp_minus1_reqs = self._req_repo.get_cp_requests(raw_query, "cp_minus1")
+        cp0_reqs = self._req_repo.get_cp_requests(raw_query.filter(has_safety_risk()), "cp0")
+        cp1_reqs = self._req_repo.get_cp_requests(raw_query.filter(has_safety_risk()), "cp1")
+        cp2_reqs = self._req_repo.get_cp_requests(raw_query.filter(has_safety_risk()), "cp2")
+        cp3_reqs = self._req_repo.get_cp_requests(raw_query.filter(has_safety_risk()), "cp3")
 
         funnel_summary_data = {
             "CP0": [make_funnel_row(r, "CP0", "Waiting for CP1 result") for r in cp0_reqs],
