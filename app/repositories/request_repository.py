@@ -69,15 +69,58 @@ class RequestRepository:
 
     def get_cp_requests(self, query, stage: str):
         if stage == "cp_minus1":
-            return query.filter(is_empty_result(Request.cp_minus1_result)).order_by(Request.created_at.desc()).all()
+            return query.filter(
+                or_(
+                    is_empty_result(Request.cp_minus1_result),
+                    Request.cp_minus1_result == "Requires action",
+                ),
+                or_(
+                    Request.cp_minus1_result.is_(None),
+                    Request.cp_minus1_result != "Cancel",
+                )
+            ).order_by(Request.created_at.desc()).all()
         elif stage == "cp0":
-            return query.filter(Request.cp_minus1_result == "Passed", is_empty_result(Request.cp1_result)).order_by(Request.created_at.desc()).all()
+            return query.filter(
+                is_not_cancelled_until_cp2(),
+                Request.cp_minus1_result == "Passed",
+                is_empty_result(Request.cp1_result),
+                or_(
+                    is_empty_result(Request.cp0_result),
+                    Request.cp0_result == "Requires action",
+                    Request.cp0_result == "Passed",
+                )
+            ).order_by(Request.created_at.desc()).all()
         elif stage == "cp1":
-            return query.filter(Request.cp1_result == "Passed", is_empty_result(Request.cp2_result)).order_by(Request.created_at.desc()).all()
+            return query.filter(
+                is_not_cancelled_until_cp2(),
+                Request.cp_minus1_result == "Passed",
+                is_not_empty_result(Request.cp1_result),
+                is_empty_result(Request.cp2_result),
+                or_(
+                    Request.cp1_result == "Requires action",
+                    Request.cp1_result == "Passed",
+                )
+            ).order_by(Request.created_at.desc()).all()
         elif stage == "cp2":
-            return query.filter(Request.cp2_result == "Passed", is_empty_result(Request.cp3_result)).order_by(Request.created_at.desc()).all()
+            return query.filter(
+                is_not_cancelled_until_cp2(),
+                Request.cp_minus1_result == "Passed",
+                is_not_empty_result(Request.cp2_result),
+                is_empty_result(Request.cp3_result),
+                or_(
+                    Request.cp2_result == "Requires action",
+                    Request.cp2_result == "Passed",
+                )
+            ).order_by(Request.created_at.desc()).all()
         elif stage == "cp3":
-            return query.filter(Request.cp3_result == "Passed").order_by(Request.created_at.desc()).all()
+            return query.filter(
+                or_(Request.cp_minus1_result.is_(None), Request.cp_minus1_result != "Cancel"),
+                or_(Request.cp0_result.is_(None), Request.cp0_result != "Cancel"),
+                or_(Request.cp1_result.is_(None), Request.cp1_result != "Cancel"),
+                or_(Request.cp2_result.is_(None), Request.cp2_result != "Cancel"),
+                is_not_empty_result(Request.cp3_result),
+                Request.cp3_result.in_(["Requires action", "Passed", "Cancel"])
+            ).order_by(Request.created_at.desc()).all()
         return []
 
     def get_cp_list(self, stage: str, keyword: str = ""):
