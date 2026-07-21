@@ -71,16 +71,13 @@ class RequestRepository:
         if stage == "cp_minus1":
             return query.filter(is_empty_result(Request.cp_minus1_result)).order_by(Request.created_at.desc()).all()
         elif stage == "cp0":
-            return query.filter(Request.cp_minus1_result == "Passed", is_empty_result(Request.cp0_result)).order_by(Request.created_at.desc()).all()
+            return query.filter(Request.cp_minus1_result == "Passed", is_empty_result(Request.cp1_result)).order_by(Request.created_at.desc()).all()
         elif stage == "cp1":
-            return query.filter(
-                or_(Request.cp0_result == "Passed", and_(Request.cp_minus1_result == "Passed", is_empty_result(Request.cp0_result))), 
-                is_empty_result(Request.cp1_result)
-            ).order_by(Request.created_at.desc()).all()
-        elif stage == "cp2":
             return query.filter(Request.cp1_result == "Passed", is_empty_result(Request.cp2_result)).order_by(Request.created_at.desc()).all()
-        elif stage == "cp3":
+        elif stage == "cp2":
             return query.filter(Request.cp2_result == "Passed", is_empty_result(Request.cp3_result)).order_by(Request.created_at.desc()).all()
+        elif stage == "cp3":
+            return query.filter(Request.cp3_result == "Passed").order_by(Request.created_at.desc()).all()
         return []
 
     def get_cp_list(self, stage: str, keyword: str = ""):

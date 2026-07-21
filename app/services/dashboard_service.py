@@ -64,28 +64,18 @@ class DashboardService:
         # Funnel
         cp_minus1_reqs = self._req_repo.get_cp_requests(active_query, "cp_minus1")
         cp0_reqs = self._req_repo.get_cp_requests(risk_query, "cp0")
-
-        for r in cp0_reqs[:10]:
-            print(
-                f"ID={r.id}",
-                f"CP-1={repr(r.cp_minus1_result)}",
-                f"CP0={repr(r.cp0_result)}",
-                f"CP1={repr(r.cp1_result)}"
-            )
-        
         cp1_reqs = self._req_repo.get_cp_requests(risk_query, "cp1")
         cp2_reqs = self._req_repo.get_cp_requests(risk_query, "cp2")
         cp3_reqs = self._req_repo.get_cp_requests(risk_query, "cp3")
 
         funnel_summary_data = {
-            "CP-1": [make_funnel_row(r, "CP-1", "Waiting for CP-1 result") for r in cp_minus1_reqs],
-            "CP0": [make_funnel_row(r, "CP0", "Waiting for CP0 result") for r in cp0_reqs],
-            "CP1": [make_funnel_row(r, "CP1", "Waiting for CP1 result") for r in cp1_reqs],
-            "CP2": [make_funnel_row(r, "CP2", "Waiting for CP2 result") for r in cp2_reqs],
-            "CP3": [make_funnel_row(r, "CP3", "Waiting for CP3 result") for r in cp3_reqs],
+            "CP0": [make_funnel_row(r, "CP0", "Waiting for CP1 result") for r in cp0_reqs],
+            "CP1": [make_funnel_row(r, "CP1", "Waiting for CP2 result") for r in cp1_reqs],
+            "CP2": [make_funnel_row(r, "CP2", "Waiting for CP3 result") for r in cp2_reqs],
+            "CP3": [make_funnel_row(r, "CP3", "Completed CP3") for r in cp3_reqs],
         }
 
-        funnel_labels = ["CP-1", "CP0", "CP1", "CP2", "CP3"]
+        funnel_labels = ["CP0", "CP1", "CP2", "CP3"]
         funnel_values = [len(funnel_summary_data[stage]) for stage in funnel_labels]
 
         monthly_summary = build_cp_monthly_result_summary(risk_query.all())
