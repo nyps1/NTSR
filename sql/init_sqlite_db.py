@@ -308,6 +308,9 @@ def create_tables(conn):
         -- Safety Information
         -- =====================
 
+        sra TEXT NOT NULL DEFAULT 'N'
+            CHECK (sra IN ('Y', 'N', 'NA')),
+
         safety_certified TEXT NOT NULL DEFAULT 'N'
             CHECK (safety_certified IN ('Y', 'N', 'NA')),
 

@@ -784,6 +784,7 @@ def review_detail(request_id):
             # Safety Information
             # =========================
             r.safety_certified = form.safety_certified.data
+            r.sra = form.sra.data
             r.safety_certification = form.safety_certification.data
             r.function_description = form.function_description.data
 
@@ -1031,6 +1032,7 @@ def history_export():
             r.safety_risk or "",
 
             r.safety_certified or "",
+            r.sra or "",
             r.safety_certification or "",
             r.function_description or "",
 

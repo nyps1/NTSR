@@ -162,6 +162,13 @@ class RequestForm(FlaskForm):
     # DB: NOT NULL
     # =====================
 
+    sra = SelectField(
+        "SRA",
+        choices=YES_NO_CHOICES_REQUIRED,
+        validators=[DataRequired(message="Please select SRA")]
+    )
+
+
     safety_certified = SelectField(
         "Safety Certified",
         choices=YES_NO_CHOICES_REQUIRED,

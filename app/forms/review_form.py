@@ -171,6 +171,13 @@ class EHSReviewForm(FlaskForm):
     # Safety Information
     # =====================
 
+    sra = SelectField(
+        "SRA",
+        choices=YESNO_CHOICES,
+        validators=[Optional()]
+    )
+
+
     safety_certified = SelectField(
         "Safety Certified",
         choices=YESNO_CHOICES,

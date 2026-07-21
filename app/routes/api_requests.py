@@ -65,6 +65,7 @@ def create_request():
         ntsr_register_date=datetime.strptime(data["ntsr_register_date"], "%Y-%m-%d").date(),
         safety_risk=data.get("safety_risk", ""),
         safety_certified=data.get("safety_certified", "N"),
+        sra=data.get("sra", "N"),
         safety_certification=data.get("safety_certification", ""),
         function_description=data.get("function_description", ""),
         r_status=data.get("r_status", "R0"),

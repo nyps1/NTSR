@@ -208,6 +208,11 @@
                     {{ form.safety_certified(class="form-select") }}
                 </div>
 
+                <div class="col-md-4">
+                    {{ form.sra.label(class="form-label") }}
+                    {{ form.sra(class="form-select") }}
+                </div>
+
                 <div class="col-md-8">
                     {{ form.safety_certification.label(class="form-label") }}
                     {{ form.safety_certification(class="form-control", rows=3) }}

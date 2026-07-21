@@ -254,6 +254,14 @@
                     {% endfor %}
                 </div>
 
+                <div class="col-md-4">
+                    {{ form.sra.label(class="form-label") }}
+                    {{ form.sra(class="form-select") }}
+                    {% for error in form.sra.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
                 <div class="col-md-8">
                     {{ form.safety_certification.label(class="form-label") }}
                     {{ form.safety_certification(class="form-control", rows=3) }}

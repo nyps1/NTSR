@@ -240,6 +240,12 @@ class Request(db.Model):
     # =====================
     # Safety Information
     # =====================
+    sra = db.Column(
+        db.String(1),
+        nullable=False,
+        default="N"
+    )
+
     safety_certified = db.Column(
         db.String(1),
         nullable=False,

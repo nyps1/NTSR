@@ -550,6 +550,7 @@ def create_request():
             # Safety Information
             # =====================
             safety_certified=form.safety_certified.data or "N",
+            sra=form.sra.data or "N",
             safety_certification=form.safety_certification.data or "",
             function_description=form.function_description.data or "",
 

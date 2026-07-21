@@ -241,6 +241,7 @@ def build_column_map(columns):
         "Safety Risk": "safety_risk",
         
         "Safety Certified": "safety_certified",
+        "SRA": "sra",
         "Safety Certification": "safety_certification",
         "Function Description": "function_description",
         
@@ -317,6 +318,7 @@ def apply_row_to_request(req, row, col_map, default_user):
     req.safety_risk = clean(get_by_key(row, col_map, "safety_risk")) or "N"
     
     req.safety_certified = clean(get_by_key(row, col_map, "safety_certified")) or "N"
+    req.sra = clean(get_by_key(row, col_map, "sra")) or "N"
     req.safety_certification = clean(get_by_key(row, col_map, "safety_certification")) or ""
     req.function_description = clean(get_by_key(row, col_map, "function_description")) or ""
     
