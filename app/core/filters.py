@@ -112,3 +112,6 @@ def is_not_cancelled_request():
         (Request.cp3_result != "Cancel") |
         (Request.cp3_result.is_(None))
     )
+
+def is_cp_minus1_passed():
+    return Request.cp_minus1_result == "Passed"

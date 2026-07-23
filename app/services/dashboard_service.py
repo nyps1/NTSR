@@ -1,6 +1,10 @@
 from app.repositories.request_repository import RequestRepository
 from app.models.request import Request
-from app.core.filters import is_not_cancelled_request, has_safety_risk
+from app.core.filters import (
+    is_not_cancelled_request,
+    is_cp_minus1_passed,
+    has_safety_risk,
+)
 from app.utils.helpers import get_current_step, build_cp_monthly_result_summary, make_funnel_row
 
 class DashboardService:
@@ -15,7 +19,10 @@ class DashboardService:
         
         # all queries for KPI should exclude cancelled
         raw_query = base_query
-        active_query = base_query.filter(is_not_cancelled_request())
+        active_query = base_query.filter(
+            is_not_cancelled_request(),
+            is_cp_minus1_passed(),
+        )
         risk_query = active_query.filter(has_safety_risk())
 
         # KPIs

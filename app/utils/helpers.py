@@ -247,6 +247,7 @@ def build_cp_monthly_result_summary(rows):
                 "ntsr_no": r.ntsr_no or f"ID {r.id}",
                 "part_no": r.part_no or "—",
                 "part_description": r.part_description or "—",
+                "function_description": r.function_description or "—",
                 "pr_issuer_dept": r.pr_issuer_dept or "—",
                 "coordinator": r.coordinator or "—",
                 "planned_date": safe_date(r.planned_pr_date),
