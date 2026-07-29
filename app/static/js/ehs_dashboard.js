@@ -713,7 +713,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 showZero: false,
 
                 // ✅ segment 高度太小就不顯示數字，避免擠壓
-                minSegmentHeight: 16,
+                minSegmentHeight: 6,
 
                 // ✅ stacked bar 文字已經置中了，不要再往下或往上推
                 yAdjust: 0
@@ -801,7 +801,7 @@ document.addEventListener("DOMContentLoaded", function () {
             fontSize: 10,
             fontWeight: "700",
             showZero: false,
-            minSegmentHeight: 16,
+            minSegmentHeight: 6,
             yAdjust: 0
             },
             tooltip: {
