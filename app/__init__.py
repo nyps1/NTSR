@@ -92,6 +92,19 @@ def create_app(config_class=None):
         default_database_uri,
     )
 
+    from sqlalchemy.pool import QueuePool
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "poolclass": QueuePool,
+        "pool_size": 50,
+        "max_overflow": 100,
+        "pool_timeout": 30,
+        "pool_recycle": 1800,
+        "connect_args": {
+            "timeout": 15,          # SQLite level lock timeout
+            "check_same_thread": False,
+        },
+    }
+
     # 如有外部 config class，讓外部設定可以覆寫預設設定。
     if config_class is not None:
         app.config.from_object(config_class)

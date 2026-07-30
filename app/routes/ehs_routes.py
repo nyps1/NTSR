@@ -1163,7 +1163,7 @@ def import_excel():
 # Upload Buffer
 # =========================
 from app.models.upload_buffer import UploadBuffer
-from app.utils.import_excel import build_column_map, get_by_key, clean, apply_row_to_request
+from app.utils.import_excel import build_column_map, get_by_key, clean, apply_row_to_request, sync_ntsr_sequence
 from sqlalchemy.exc import IntegrityError
 import json
 
@@ -1207,6 +1207,7 @@ def upload_buffer_edit(buffer_id):
                 db.session.add(req)
                 
             db.session.commit()
+            sync_ntsr_sequence()
             
             # If success, delete buffer
             db.session.delete(buf)

@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import current_user, login_required
 from datetime import datetime
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.forms import RequestForm
@@ -479,78 +480,88 @@ def create_request():
             dynamic_data[cf["field_key"]] = val
 
         # =========================
-        # Create request
+        # Create request with Retry Loop
         # =========================
-        new_request = Request(
-            applicant_id=current_user.id,
-            dynamic_data=dynamic_data,
+        for attempt in range(3):
+            try:
+                new_request = Request(
+                    applicant_id=current_user.id,
+                    dynamic_data=dynamic_data,
 
-            # =====================
-            # Basic Information
-            # =====================
-            pgp_type=pgp_type or "",
-            product_project=product_project or "",
-            module=module or "",
+                    # =====================
+                    # Basic Information
+                    # =====================
+                    pgp_type=pgp_type or "",
+                    product_project=product_project or "",
+                    module=module or "",
 
-            part_no=form.part_no.data or "",
-            part_description=form.part_description.data or "",
-            coordinator=form.coordinator.data or "",
-            pr_issuer=form.pr_issuer.data or "",
-            pr_issuer_dept=form.pr_issuer_dept.data or "",
-            ntsr_register_date=datetime.today().date(),
+                    part_no=form.part_no.data or "",
+                    part_description=form.part_description.data or "",
+                    coordinator=form.coordinator.data or "",
+                    pr_issuer=form.pr_issuer.data or "",
+                    pr_issuer_dept=form.pr_issuer_dept.data or "",
+                    ntsr_register_date=datetime.today().date(),
 
-            # =====================
-            # Risk Type
-            # =====================
-            electrical=form.electrical.data or "N",
-            ionizing_radiation=form.ionizing_radiation.data or "N",
-            laser=form.laser.data or "N",
-            lifting=form.lifting.data or "N",
-            chemical_gas=form.chemical_gas.data or "N",
-            thermal=form.thermal.data or "N",
-            ergonomics=form.ergonomics.data or "N",
-            mechanical=form.mechanical.data or "N",
-            work_high_tool=form.work_high_tool.data or "N",
+                    # =====================
+                    # Risk Type
+                    # =====================
+                    electrical=form.electrical.data or "N",
+                    ionizing_radiation=form.ionizing_radiation.data or "N",
+                    laser=form.laser.data or "N",
+                    lifting=form.lifting.data or "N",
+                    chemical_gas=form.chemical_gas.data or "N",
+                    thermal=form.thermal.data or "N",
+                    ergonomics=form.ergonomics.data or "N",
+                    mechanical=form.mechanical.data or "N",
+                    work_high_tool=form.work_high_tool.data or "N",
 
-            # =====================
-            # Safety Information
-            # =====================
-            safety_certified=form.safety_certified.data or "N",
-            sra=form.sra.data or "N",
-            safety_certification=form.safety_certification.data or "",
-            function_description=form.function_description.data or "",
+                    # =====================
+                    # Safety Information
+                    # =====================
+                    safety_certified=form.safety_certified.data or "N",
+                    sra=form.sra.data or "N",
+                    safety_certification=form.safety_certification.data or "",
+                    function_description=form.function_description.data or "",
 
-            r_status=form.r_status.data or "",
-            work_center=form.work_center.data or "",
-            area_owner=form.area_owner.data or "",
-            tool_user=form.tool_user.data or "",
+                    r_status=form.r_status.data or "",
+                    work_center=form.work_center.data or "",
+                    area_owner=form.area_owner.data or "",
+                    tool_user=form.tool_user.data or "",
 
-            # =====================
-            # Planned Date
-            # =====================
-            pr_status=form.pr_status.data or "未開PR",
-            planned_pr_date=form.planned_pr_date.data,
-            planned_entry_date=form.planned_entry_date.data,
+                    # =====================
+                    # Planned Date
+                    # =====================
+                    pr_status=form.pr_status.data or "未開PR",
+                    planned_pr_date=form.planned_pr_date.data,
+                    planned_entry_date=form.planned_entry_date.data,
 
-            # =====================
-            # CP default values
-            # =====================
-            cp_minus1_result=" -- ",
-            cp0_result=" -- ",
-            cp1_result=" -- ",
-            cp2_result=" -- ",
-            cp3_result=" -- ",
-        )
+                    # =====================
+                    # CP default values
+                    # =====================
+                    cp_minus1_result=" -- ",
+                    cp0_result=" -- ",
+                    cp1_result=" -- ",
+                    cp2_result=" -- ",
+                    cp3_result=" -- ",
+                )
 
-        # Python 端先算一次，DB trigger 也會再保護一次
-        new_request.calculate_safety_risk()
+                # Python 端先算一次，DB trigger 也會再保護一次
+                new_request.calculate_safety_risk()
 
-        db.session.add(new_request)
-        db.session.commit()
+                db.session.add(new_request)
+                db.session.commit()
+                
+                flash("Request created successfully.", "success")
+                return redirect(url_for("user.my_requests"))
+                
+            except IntegrityError:
+                db.session.rollback()
+                sync_ntsr_sequence()
+                if attempt == 2:
+                    flash("Failed to create request due to sequence conflict. Please try again.", "danger")
+                    break
 
-        flash("Request created successfully.", "success")
-        return redirect(url_for("user.my_requests"))
-
+        # Fallthrough to render_template if all retries failed
     return render_template(
         "user/create_request.html",
         form=form,
